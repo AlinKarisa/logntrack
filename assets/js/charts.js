@@ -47,7 +47,7 @@
       plugins: {
         legend: {
           position: 'top',
-          align: 'start',
+          align: 'center',
           labels: {
             color: PALETTE.legend,
             usePointStyle: true,
