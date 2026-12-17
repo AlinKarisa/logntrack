@@ -50,7 +50,6 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
   width: 100%;
-  max-width: 100%;
   overflow-x: clip;
 }
 
@@ -61,7 +60,6 @@ body {
   font-size: 14px;
   line-height: 1.6;
   width: 100%;
-  max-width: 100%;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
@@ -681,8 +679,8 @@ tbody tr:hover { background: var(--orange-50); }
 
 .pagination-controls {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   max-width: 100%;
 }
@@ -1137,13 +1135,13 @@ tbody tr:hover { background: var(--orange-50); }
    Responsive Design (Desktop / Tablet / Smartphone, R-03)
    ========================================================================== */
 @media (max-width: 1060px) {
-  .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .sim-workbench { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid { grid-template-columns: 1fr; gap: 24px; }
+  .sim-workbench { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 900px) {
-  .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .telemetry-split { grid-template-columns: minmax(0, 1fr); }
+  .grid-2 { grid-template-columns: 1fr; }
+  .telemetry-split { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 820px) {
@@ -1178,9 +1176,26 @@ tbody tr:hover { background: var(--orange-50); }
 @media (max-width: 560px) {
   .status-indicator { display: none; }
   .surface-pad { padding: 16px; }
+  .preprocessing-strip,
+  .explorer-toolbar,
+  .pagination-bar { padding: 14px 16px; }
+  .pagination-controls {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .pagination-controls .btn {
+    flex: 1 1 auto;
+  }
   .form-group {
     min-width: 0;
     width: 100%;
+  }
+  .tab-group {
+    width: 100%;
+  }
+  .tab-btn {
+    flex: 1 1 auto;
+    text-align: center;
   }
   .hero-search-pill {
     flex-wrap: wrap;
