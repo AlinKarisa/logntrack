@@ -1,0 +1,9 @@
+# Abaikan folder dan file agent serta seluruh file Markdown
+.agents/
+AGENTS.md
+*.md
+
+# Abaikan file sistem & editor
+.DS_Store
+Thumbs.db
+.vscode/
