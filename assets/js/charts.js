@@ -98,15 +98,25 @@
     };
   }
 
+  function tr(key, params, fallback) {
+    const i18n = global.BSA && global.BSA.I18n;
+    return i18n ? i18n.t(key, params) : fallback;
+  }
+
+  function loc() {
+    const i18n = global.BSA && global.BSA.I18n;
+    return i18n ? i18n.getLocale() : 'id-ID';
+  }
+
   function formatMs(val) {
     if (val === null || val === undefined || Number.isNaN(val)) return '-';
     return `${Number(val).toFixed(4)} ms`;
   }
 
   function scenarioTitle(scenarioId) {
-    if (scenarioId === 'best') return 'Kasus Terbaik';
-    if (scenarioId === 'average') return 'Kasus Rata-rata';
-    return 'Kasus Terburuk';
+    if (scenarioId === 'best') return tr('bench.tabBest', null, 'Kasus Terbaik');
+    if (scenarioId === 'average') return tr('bench.tabAvg', null, 'Kasus Rata-rata');
+    return tr('bench.tabWorst', null, 'Kasus Terburuk');
   }
 
   function renderRuntimeChart(canvasId, benchmarkResults, scenarioId, metricType) {
@@ -118,7 +128,8 @@
     const metric = metricType === 'mean' ? 'meanMs' : 'medianMs';
     const K = benchmarkResults.iterations || 500;
     const rows = (benchmarkResults.scenarios[scenarioId] || []).filter((r) => !r.skipped);
-    const labels = rows.map((r) => `n = ${r.n.toLocaleString('id-ID')}`);
+    const locale = loc();
+    const labels = rows.map((r) => `n = ${r.n.toLocaleString(locale)}`);
     const hasIter = rows.some((r) => r.iterative);
     const hasRec = rows.some((r) => r.recursive);
     const chartType = rows.length === 1 ? 'bar' : 'line';
@@ -126,7 +137,7 @@
 
     if (hasIter) {
       datasets.push({
-        label: `Iteratif (${scenarioTitle(scenarioId)})`,
+        label: `${tr('charts.iter', null, 'Iteratif')} (${scenarioTitle(scenarioId)})`,
         data: rows.map((r) => (r.iterative ? Number((r.iterative[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.iterLine,
         backgroundColor: chartType === 'bar' ? 'rgba(20, 20, 20, 0.85)' : PALETTE.iterFill,
@@ -139,7 +150,7 @@
     }
     if (hasRec) {
       datasets.push({
-        label: `Rekursif (${scenarioTitle(scenarioId)})`,
+        label: `${tr('charts.rec', null, 'Rekursif')} (${scenarioTitle(scenarioId)})`,
         data: rows.map((r) => (r.recursive ? Number((r.recursive[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.recLine,
         backgroundColor: chartType === 'bar' ? 'rgba(249, 99, 2, 0.88)' : PALETTE.recFill,
@@ -151,13 +162,18 @@
       });
     }
 
+    const metricWord = metricType === 'mean'
+      ? tr('charts.metricMean', null, 'Rata-rata')
+      : tr('charts.metricMedian', null, 'Median');
+    const perUnit = tr('charts.perTest', null, 'ms/uji');
+
     const opts = baseOptions(
-      `Ukuran Input (n) (${rows.length} titik)`,
-      `Total Waktu untuk K = ${K.toLocaleString('id-ID')} (${metricType === 'mean' ? 'Rata-rata' : 'Median'} ms)`,
+      tr('charts.xAxisSizes', { count: rows.length }, `Ukuran Input (n) (${rows.length} titik)`),
+      tr('charts.yAxisTime', { k: K.toLocaleString(locale), metric: metricWord }, `Total Waktu untuk K = ${K.toLocaleString(locale)} (${metricWord} ms)`),
       (ctx) => {
         const totalMs = ctx.parsed.y;
         const perCall = totalMs / K;
-        return `${ctx.dataset.label}: ${formatMs(totalMs)} (${perCall.toFixed(6)} ms/uji)`;
+        return `${ctx.dataset.label}: ${formatMs(totalMs)} (${perCall.toFixed(6)} ${perUnit})`;
       },
       chartType === 'bar'
     );
@@ -176,7 +192,8 @@
     destroyChart(canvasId);
 
     const rows = (benchmarkResults.scenarios[scenarioId] || []).filter((r) => !r.skipped);
-    const labels = rows.map((r) => `n = ${r.n.toLocaleString('id-ID')}`);
+    const locale = loc();
+    const labels = rows.map((r) => `n = ${r.n.toLocaleString(locale)}`);
     const hasIter = rows.some((r) => r.iterative);
     const hasRec = rows.some((r) => r.recursive);
     const theoComp = rows.map((r) => r.theoreticalMaxComparisons);
@@ -185,7 +202,7 @@
 
     if (hasIter) {
       datasets.push({
-        label: 'Iteratif (Aktual)',
+        label: tr('charts.iterActual', null, 'Iteratif (Aktual)'),
         data: rows.map((r) => (r.iterative ? r.iterative.comparisons : null)),
         borderColor: PALETTE.iterLine,
         backgroundColor: chartType === 'bar' ? 'rgba(20, 20, 20, 0.85)' : PALETTE.iterLine,
@@ -197,7 +214,7 @@
     }
     if (hasRec) {
       datasets.push({
-        label: 'Rekursif (Aktual)',
+        label: tr('charts.recActual', null, 'Rekursif (Aktual)'),
         data: rows.map((r) => (r.recursive ? r.recursive.comparisons : null)),
         borderColor: PALETTE.recLine,
         backgroundColor: chartType === 'bar' ? 'rgba(249, 99, 2, 0.88)' : PALETTE.recLine,
@@ -209,7 +226,7 @@
       });
     }
     datasets.push({
-      label: 'Batas Teoritis ⌊log₂(n)⌋ + 1',
+      label: tr('charts.theoryBound', null, 'Batas Teoritis ⌊log₂(n)⌋ + 1'),
       data: theoComp,
       borderColor: PALETTE.theoryLine,
       backgroundColor: chartType === 'bar' ? 'rgba(120, 113, 108, 0.4)' : 'transparent',
@@ -219,10 +236,11 @@
       tension: 0.15,
     });
 
+    const opUnit = tr('charts.opUnit', null, 'operasi');
     const opts = baseOptions(
-      `Ukuran Input (n) (${rows.length} titik)`,
-      'Jumlah Operasi Perbandingan',
-      (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} operasi`,
+      tr('charts.xAxisSizes', { count: rows.length }, `Ukuran Input (n) (${rows.length} titik)`),
+      tr('charts.yAxisComp', null, 'Jumlah Operasi Perbandingan'),
+      (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y} ${opUnit}`,
       true
     );
 
@@ -245,15 +263,22 @@
     const avgRows = (benchmarkResults.scenarios.average || []).filter((r) => !r.skipped);
     const worstRows = (benchmarkResults.scenarios.worst || []).filter((r) => !r.skipped);
 
-    const labels = worstRows.map((r) => `n = ${r.n.toLocaleString('id-ID')}`);
+    const locale = loc();
+    const labels = worstRows.map((r) => `n = ${r.n.toLocaleString(locale)}`);
     const hasIter = worstRows.some((r) => r.iterative);
     const hasRec = worstRows.some((r) => r.recursive);
     const chartType = worstRows.length === 1 ? 'bar' : 'line';
     const datasets = [];
 
+    const lblBest = tr('bench.tabBest', null, 'Kasus Terbaik');
+    const lblAvg = tr('bench.tabAvg', null, 'Kasus Rata-rata');
+    const lblWorst = tr('bench.tabWorst', null, 'Kasus Terburuk');
+    const lblIter = tr('charts.iter', null, 'Iteratif');
+    const lblRec = tr('charts.rec', null, 'Rekursif');
+
     if (hasIter) {
       datasets.push({
-        label: 'Kasus Terbaik (Iteratif)',
+        label: `${lblBest} (${lblIter})`,
         data: bestRows.map((r) => (r.iterative ? Number((r.iterative[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.bestColor,
         backgroundColor: 'rgba(4, 120, 87, 0.78)',
@@ -264,7 +289,7 @@
     }
     if (hasRec) {
       datasets.push({
-        label: 'Kasus Terbaik (Rekursif)',
+        label: `${lblBest} (${lblRec})`,
         data: bestRows.map((r) => (r.recursive ? Number((r.recursive[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.bestColor,
         backgroundColor: 'rgba(4, 120, 87, 0.42)',
@@ -276,7 +301,7 @@
     }
     if (hasIter) {
       datasets.push({
-        label: 'Kasus Rata-rata (Iteratif)',
+        label: `${lblAvg} (${lblIter})`,
         data: avgRows.map((r) => (r.iterative ? Number((r.iterative[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.avgColor,
         backgroundColor: 'rgba(20, 20, 20, 0.82)',
@@ -287,7 +312,7 @@
     }
     if (hasRec) {
       datasets.push({
-        label: 'Kasus Rata-rata (Rekursif)',
+        label: `${lblAvg} (${lblRec})`,
         data: avgRows.map((r) => (r.recursive ? Number((r.recursive[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.avgColor,
         backgroundColor: 'rgba(20, 20, 20, 0.45)',
@@ -299,7 +324,7 @@
     }
     if (hasIter) {
       datasets.push({
-        label: 'Kasus Terburuk (Iteratif)',
+        label: `${lblWorst} (${lblIter})`,
         data: worstRows.map((r) => (r.iterative ? Number((r.iterative[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.worstColor,
         backgroundColor: 'rgba(249, 99, 2, 0.88)',
@@ -310,7 +335,7 @@
     }
     if (hasRec) {
       datasets.push({
-        label: 'Kasus Terburuk (Rekursif)',
+        label: `${lblWorst} (${lblRec})`,
         data: worstRows.map((r) => (r.recursive ? Number((r.recursive[metric] * K).toFixed(5)) : null)),
         borderColor: PALETTE.worstColor,
         backgroundColor: 'rgba(249, 99, 2, 0.48)',
@@ -321,12 +346,17 @@
       });
     }
 
+    const metricWord = metricType === 'mean'
+      ? tr('charts.metricMean', null, 'Rata-rata')
+      : tr('charts.metricMedian', null, 'Median');
+    const perUnit = tr('charts.perTest', null, 'ms/uji');
+
     const opts = baseOptions(
-      `Ukuran Input (n) (${worstRows.length} titik)`,
-      `Total Waktu untuk K = ${K.toLocaleString('id-ID')} (${metricType === 'mean' ? 'Rata-rata' : 'Median'} ms)`,
+      tr('charts.xAxisSizes', { count: worstRows.length }, `Ukuran Input (n) (${worstRows.length} titik)`),
+      tr('charts.yAxisTime', { k: K.toLocaleString(locale), metric: metricWord }, `Total Waktu untuk K = ${K.toLocaleString(locale)} (${metricWord} ms)`),
       (ctx) => {
         const totalMs = ctx.parsed.y;
-        return `${ctx.dataset.label}: ${formatMs(totalMs)} (${(totalMs / K).toFixed(6)} ms/uji)`;
+        return `${ctx.dataset.label}: ${formatMs(totalMs)} (${(totalMs / K).toFixed(6)} ${perUnit})`;
       },
       chartType === 'bar'
     );

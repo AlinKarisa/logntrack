@@ -206,6 +206,15 @@
       throw new Error('Unreachable');
     }
 
+    const statusKey =
+      mode === 'both'
+        ? consistent
+          ? 'valid_consistent'
+          : 'mismatch'
+        : mode === 'iterative'
+          ? 'valid_iter'
+          : 'valid_rec';
+
     const statusText =
       mode === 'both'
         ? consistent
@@ -220,6 +229,7 @@
       scenario: scenarioId,
       algorithmMode: mode,
       skipped: false,
+      statusKey,
       status: statusText,
       consistent,
       iterations,
@@ -299,14 +309,25 @@
       const n = inputSizes[i];
 
       if (onProgress) {
+        const i18n = global.BSA && global.BSA.I18n;
+        const loc = i18n ? i18n.getLocale() : 'id-ID';
+        const msg = i18n
+          ? n > totalValid
+            ? i18n.t('bench.progressSkip', {
+                n: n.toLocaleString(loc),
+                total: totalValid.toLocaleString(loc),
+              })
+            : i18n.t('bench.progressTest', { n: n.toLocaleString(loc) })
+          : n > totalValid
+            ? `Melewati n = ${n.toLocaleString('id-ID')} (melebihi ${totalValid.toLocaleString('id-ID')} data valid)...`
+            : `Menguji n = ${n.toLocaleString('id-ID')} pada Kasus Terbaik, Rata-rata, & Terburuk...`;
+
         onProgress({
           step: i + 1,
           totalSteps,
           currentSize: n,
-          percent: Math.round(((i) / totalSteps) * 100),
-          message: n > totalValid
-            ? `Melewati n = ${n.toLocaleString('id-ID')} (melebihi ${totalValid.toLocaleString('id-ID')} data valid)...`
-            : `Menguji n = ${n.toLocaleString('id-ID')} pada Best, Average, & Worst Case...`,
+          percent: Math.round((i / totalSteps) * 100),
+          message: msg,
         });
       }
 
@@ -319,6 +340,7 @@
             n,
             scenario: sc.id,
             skipped: true,
+            statusKey: 'skipped',
             status: `Dilewati (n > ${totalValid.toLocaleString('id-ID')} data valid)`,
             consistent: true,
             iterations,
@@ -342,12 +364,13 @@
     }
 
     if (onProgress) {
+      const i18n = global.BSA && global.BSA.I18n;
       onProgress({
         step: totalSteps,
         totalSteps,
         currentSize: inputSizes[inputSizes.length - 1],
         percent: 100,
-        message: 'Benchmark selesai!',
+        message: i18n ? i18n.t('bench.progressDone') : 'Benchmark selesai!',
       });
     }
 

@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
 
   <!-- Modul Aplikasi -->
+  <script src="./assets/js/i18n.js" defer></script>
   <script src="./assets/js/iterative.js" defer></script>
   <script src="./assets/js/recursive.js" defer></script>
   <script src="./assets/js/dataset.js" defer></script>
@@ -30,25 +31,29 @@
   <!-- Floating White Navigation Bar -->
   <header class="nav-shell">
     <div class="top-nav">
-      <a href="#ringkasan" class="brand" aria-label="Beranda">
+      <a href="#ringkasan" class="brand" data-i18n-aria="nav.homeAria" aria-label="Beranda">
         <span data-brand-wordmark>analyzer</span><span class="brand-dot" data-brand-dot>.</span>
       </a>
 
-      <nav class="nav-links" aria-label="Navigasi Utama">
-        <a href="#ringkasan" class="nav-link active">Ringkasan</a>
-        <a href="#dataset" class="nav-link">Dataset</a>
-        <a href="#simulasi" class="nav-link">Simulasi</a>
-        <a href="#pengujian" class="nav-link">Pengujian</a>
-        <a href="#kompleksitas" class="nav-link">Kompleksitas</a>
-        <a href="#hasil" class="nav-link">Hasil &amp; Laporan</a>
+      <nav class="nav-links" data-i18n-aria="nav.menuAria" aria-label="Navigasi Utama">
+        <a href="#ringkasan" class="nav-link active" data-i18n="nav.overview">Ringkasan</a>
+        <a href="#dataset" class="nav-link" data-i18n="nav.dataset">Dataset</a>
+        <a href="#simulasi" class="nav-link" data-i18n="nav.simulation">Simulasi</a>
+        <a href="#pengujian" class="nav-link" data-i18n="nav.benchmark">Pengujian</a>
+        <a href="#kompleksitas" class="nav-link" data-i18n="nav.complexity">Kompleksitas</a>
+        <a href="#hasil" class="nav-link" data-i18n="nav.results">Hasil &amp; Laporan</a>
       </nav>
 
       <div class="nav-actions">
+        <div class="lang-switch" role="group" data-i18n-aria="nav.langAria" aria-label="Pilih Bahasa">
+          <button type="button" class="lang-btn active" data-lang="id" aria-pressed="true">ID</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
         <div id="datasetStatusPill" class="status-indicator" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="datasetStatusText">Memuat...</span>
+          <span id="datasetStatusText" data-i18n="status.loading">Memuat...</span>
         </div>
-        <a href="#pengujian" class="btn btn-dark btn-pill btn-sm">Mulai Pengujian</a>
+        <a href="#pengujian" class="btn btn-dark btn-pill btn-sm" data-i18n="nav.startTest">Mulai Pengujian</a>
       </div>
     </div>
   </header>
@@ -61,24 +66,24 @@
       <div class="hero-grid">
         <div>
           <h1 class="hero-title">
-            Cari Paket.
-            <span class="hero-title-accent">Dalam O(log n).</span>
+            <span data-i18n="hero.titleTop">Cari Paket.</span>
+            <span class="hero-title-accent" data-i18n="hero.titleAccent">Dalam O(log n).</span>
           </h1>
-          <p class="hero-desc">
+          <p class="hero-desc" data-i18n-html="hero.desc">
             Analisis perbandingan kompleksitas waktu <strong>Binary Search Iteratif</strong> dan
             <strong>Binary Search Rekursif</strong> pada data pengiriman paket asli <em>Amazon Delivery Dataset</em>.
           </p>
 
           <!-- Bilah Pencarian Cepat Fungsional (langsung menuju Simulasi) -->
-          <form id="heroQuickSearchForm" class="hero-search-pill" aria-label="Pencarian Cepat Paket">
-            <label for="heroKeySelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Kunci Pencarian</label>
+          <form id="heroQuickSearchForm" class="hero-search-pill" data-i18n-aria="hero.quickFormAria" aria-label="Pencarian Cepat Paket">
+            <label for="heroKeySelect" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);" data-i18n="hero.keyLabelAria">Kunci Pencarian</label>
             <select id="heroKeySelect">
-              <option value="Delivery_Time">Waktu Kirim (mnt)</option>
-              <option value="Distance">Jarak (km)</option>
+              <option value="Delivery_Time" data-i18n="hero.optTimeShort">Waktu Kirim (mnt)</option>
+              <option value="Distance" data-i18n="hero.optDistShort">Jarak (km)</option>
             </select>
-            <label for="heroTargetInput" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Nilai Target</label>
+            <label for="heroTargetInput" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);" data-i18n="hero.targetLabelAria">Nilai Target</label>
             <input type="number" step="any" id="heroTargetInput" placeholder="Masukkan target (mis. 120)..." />
-            <button type="submit" class="hero-search-btn" aria-label="Jalankan Simulasi Pencarian">
+            <button type="submit" class="hero-search-btn" data-i18n-aria="hero.submitAria" aria-label="Jalankan Simulasi Pencarian">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"></circle>
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -90,19 +95,19 @@
           <div class="hero-stats">
             <div class="hero-stat">
               <div id="kpiRawCount" class="hero-stat-val mono">-</div>
-              <div class="hero-stat-lbl">Total Data Mentah</div>
+              <div class="hero-stat-lbl" data-i18n="hero.statRaw">Total Data Mentah</div>
             </div>
             <div class="hero-stat">
               <div id="kpiValidCount" class="hero-stat-val mono">-</div>
-              <div class="hero-stat-lbl">Data Valid Terurut</div>
+              <div class="hero-stat-lbl" data-i18n="hero.statValid">Data Valid Terurut</div>
             </div>
             <div class="hero-stat">
               <div id="kpiMaxSteps" class="hero-stat-val mono">-</div>
-              <div class="hero-stat-lbl">Langkah Maks. O(log n)</div>
+              <div class="hero-stat-lbl" data-i18n="hero.statMaxSteps">Langkah Maks. O(log n)</div>
             </div>
             <div class="hero-stat">
-              <div id="kpiBenchStatus" class="hero-stat-val">Siap</div>
-              <div id="kpiBenchMeta" class="hero-stat-lbl">Status Pengujian</div>
+              <div id="kpiBenchStatus" class="hero-stat-val" data-i18n="hero.benchReady">Siap</div>
+              <div id="kpiBenchMeta" class="hero-stat-lbl" data-i18n="hero.statBench">Status Pengujian</div>
             </div>
           </div>
         </div>
@@ -110,6 +115,7 @@
         <div class="hero-visual">
           <img
             src="./assets/images/hero-sorting-hub.jpg"
+            data-i18n-alt="hero.imgAlt"
             alt="Ilustrasi 3D isometrik pusat sortir paket otomatis yang membagi aliran paket ke jalur Kiri dan Kanan sesuai prinsip Binary Search O(log n)"
             width="1200"
             height="675"
@@ -119,8 +125,8 @@
       </div>
 
       <div id="overviewSummaryBar" class="overview-summary-bar" aria-live="polite">
-        <span>Dataset: <strong id="heroDatasetFile" class="mono">amazon_delivery.csv</strong> &bull; Kunci aktif: <strong id="kpiActiveKey">Waktu Pengiriman</strong>. Jalankan pengujian untuk melihat perbandingan waktu eksekusi aktual.</span>
-        <a href="#pengujian" class="btn btn-outline btn-sm">Buka Panel Pengujian</a>
+        <span>Dataset: <strong id="heroDatasetFile" class="mono">amazon_delivery.csv</strong> &bull; <strong id="kpiActiveKey">Waktu Pengiriman</strong>.</span>
+        <a href="#pengujian" class="btn btn-outline btn-sm" data-i18n="hero.summaryBtnIdle">Buka Panel Pengujian</a>
       </div>
     </div>
   </section>
@@ -131,7 +137,7 @@
       <!-- Banner Status / Galat / Unggah CSV -->
       <div id="globalBanner" class="banner hidden" role="status" aria-live="polite">
         <div id="globalBannerText"></div>
-        <label for="csvFileInput" class="btn btn-dark btn-sm" tabindex="0">Pilih File CSV</label>
+        <label for="csvFileInput" class="btn btn-dark btn-sm" tabindex="0" data-i18n="hero.chooseCsvBtn">Pilih File CSV</label>
       </div>
       <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
 
@@ -141,45 +147,45 @@
       <section id="dataset" class="section-block">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Eksplorasi Dataset Pengiriman</h2>
-            <p class="section-subtitle">Pratinjau Amazon Delivery Dataset asli, hasil prapemrosesan data, perhitungan jarak Haversine, dan pengurutan naik (ascending).</p>
+            <h2 class="section-title" data-i18n="dataset.title">Eksplorasi Dataset Pengiriman</h2>
+            <p class="section-subtitle" data-i18n="dataset.subtitle">Pratinjau Amazon Delivery Dataset asli, hasil prapemrosesan data, perhitungan jarak Haversine, dan pengurutan naik (ascending).</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span id="dsHaversineBadge" class="tag tag-orange">Jarak: Haversine (km)</span>
-            <label for="csvFileInput" class="btn btn-outline btn-sm" tabindex="0">Unggah / Ganti CSV</label>
+            <span id="dsHaversineBadge" class="tag tag-orange" data-i18n="dataset.haversineBadge">Jarak: Haversine (km)</span>
+            <label for="csvFileInput" class="btn btn-outline btn-sm" tabindex="0" data-i18n="dataset.uploadBtn">Unggah / Ganti CSV</label>
           </div>
         </div>
 
         <div class="surface">
           <div id="dsPreprocessStrip" class="preprocessing-strip">
-            <span>Berkas: <strong id="dsFileName" class="mono">-</strong></span>
-            <span>Mentah: <strong id="dsRawCount" class="mono">-</strong></span>
-            <span>Valid: <strong id="dsValidCount" class="mono">-</strong></span>
-            <span>Dibuang: <strong id="dsDroppedCount" class="mono">-</strong></span>
-            <span id="dsReasonsText">Memuat rincian prapemrosesan...</span>
+            <span><span data-i18n="dataset.fileLabel">Berkas:</span> <strong id="dsFileName" class="mono">-</strong></span>
+            <span><span data-i18n="dataset.rawLabel">Mentah:</span> <strong id="dsRawCount" class="mono">-</strong></span>
+            <span><span data-i18n="dataset.validLabel">Valid:</span> <strong id="dsValidCount" class="mono">-</strong></span>
+            <span><span data-i18n="dataset.droppedLabel">Dibuang:</span> <strong id="dsDroppedCount" class="mono">-</strong></span>
+            <span id="dsReasonsText" data-i18n="dataset.reasonsLoading">Memuat rincian prapemrosesan...</span>
           </div>
 
           <div class="explorer-toolbar">
             <div class="form-row">
               <div class="form-group">
-                <label for="globalKeySelect">Kunci Pencarian (Urut Naik)</label>
+                <label for="globalKeySelect" data-i18n="dataset.keySelectLabel">Kunci Pencarian (Urut Naik)</label>
                 <select id="globalKeySelect">
-                  <option value="Delivery_Time">Waktu Pengiriman (menit)</option>
-                  <option value="Distance">Jarak Pengiriman (km, Haversine)</option>
+                  <option value="Delivery_Time" data-i18n="dataset.optTimeFull">Waktu Pengiriman (menit)</option>
+                  <option value="Distance" data-i18n="dataset.optDistFull">Jarak Pengiriman (km, Haversine)</option>
                 </select>
               </div>
               <div class="form-group grow">
-                <label for="expSearchInput">Cari / Saring Data</label>
-                <input type="text" id="expSearchInput" placeholder="Cari ID pesanan, kategori, area, cuaca, atau lalu lintas..." />
+                <label for="expSearchInput" data-i18n="dataset.searchLabel">Cari / Saring Data</label>
+                <input type="text" id="expSearchInput" data-i18n-placeholder="dataset.searchPlaceholder" placeholder="Cari ID pesanan, kategori, area, cuaca, atau lalu lintas..." />
               </div>
               <div class="form-group">
-                <label for="expCategoryFilter">Kategori Barang</label>
+                <label for="expCategoryFilter" data-i18n="dataset.catLabel">Kategori Barang</label>
                 <select id="expCategoryFilter">
-                  <option value="">Semua Kategori</option>
+                  <option value="" data-i18n="dataset.allCats">Semua Kategori</option>
                 </select>
               </div>
               <div class="form-group" style="min-width:110px;">
-                <label for="expPageSize">Baris / Hal.</label>
+                <label for="expPageSize" data-i18n="dataset.pageSizeLabel">Baris / Hal.</label>
                 <select id="expPageSize">
                   <option value="10" selected>10</option>
                   <option value="25">25</option>
@@ -193,32 +199,32 @@
             <table>
               <thead>
                 <tr>
-                  <th>Indeks</th>
-                  <th>ID Pesanan</th>
-                  <th>Waktu Kirim (mnt)</th>
-                  <th>Jarak (km)</th>
-                  <th>Kategori</th>
-                  <th>Area</th>
-                  <th>Lalu Lintas</th>
-                  <th>Cuaca</th>
-                  <th>Kendaraan</th>
-                  <th>Kurir (Usia / Nilai)</th>
+                  <th data-i18n="dataset.thIndex">Indeks</th>
+                  <th data-i18n="dataset.thOrderId">ID Pesanan</th>
+                  <th data-i18n="dataset.thTime">Waktu Kirim (mnt)</th>
+                  <th data-i18n="dataset.thDist">Jarak (km)</th>
+                  <th data-i18n="dataset.thCategory">Kategori</th>
+                  <th data-i18n="dataset.thArea">Area</th>
+                  <th data-i18n="dataset.thTraffic">Lalu Lintas</th>
+                  <th data-i18n="dataset.thWeather">Cuaca</th>
+                  <th data-i18n="dataset.thVehicle">Kendaraan</th>
+                  <th data-i18n="dataset.thAgent">Kurir (Usia / Nilai)</th>
                 </tr>
               </thead>
               <tbody id="expTableBody">
-                <tr><td colspan="10" style="text-align:center;color:var(--ink-secondary);padding:24px;">Memuat data pengiriman...</td></tr>
+                <tr><td colspan="10" style="text-align:center;color:var(--ink-secondary);padding:24px;" data-i18n="dataset.loadingRows">Memuat data pengiriman...</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <div id="expPaginationInfo">Menampilkan 0 dari 0 data</div>
+            <div id="expPaginationInfo" data-i18n="dataset.pageInfoEmpty">Menampilkan 0 dari 0 data</div>
             <div class="pagination-controls">
-              <button type="button" id="expFirstBtn" class="btn btn-outline btn-sm">&laquo; Awal</button>
-              <button type="button" id="expPrevBtn" class="btn btn-outline btn-sm">&lsaquo; Sebelumnya</button>
+              <button type="button" id="expFirstBtn" class="btn btn-outline btn-sm" data-i18n="dataset.btnFirst">&laquo; Awal</button>
+              <button type="button" id="expPrevBtn" class="btn btn-outline btn-sm" data-i18n="dataset.btnPrev">&lsaquo; Sebelumnya</button>
               <span id="expPageLabel" class="mono" style="padding:0 8px;font-weight:700;">Hal 1 / 1</span>
-              <button type="button" id="expNextBtn" class="btn btn-outline btn-sm">Berikutnya &rsaquo;</button>
-              <button type="button" id="expLastBtn" class="btn btn-outline btn-sm">Akhir &raquo;</button>
+              <button type="button" id="expNextBtn" class="btn btn-outline btn-sm" data-i18n="dataset.btnNext">Berikutnya &rsaquo;</button>
+              <button type="button" id="expLastBtn" class="btn btn-outline btn-sm" data-i18n="dataset.btnLast">Akhir &raquo;</button>
             </div>
           </div>
         </div>
@@ -230,52 +236,52 @@
       <section id="simulasi" class="section-block">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Simulasi Binary Search</h2>
-            <p class="section-subtitle">Visualisasi langkah nyata dari algoritma Binary Search Iteratif (perulangan while) dan Rekursif (tumpukan panggilan).</p>
+            <h2 class="section-title" data-i18n="sim.title">Simulasi Binary Search</h2>
+            <p class="section-subtitle" data-i18n="sim.subtitle">Visualisasi langkah nyata dari algoritma Binary Search Iteratif (perulangan while) dan Rekursif (tumpukan panggilan).</p>
           </div>
-          <span id="simSortedBadge" class="tag tag-green">Data Terurut Naik</span>
+          <span id="simSortedBadge" class="tag tag-green" data-i18n="sim.sortedBadgeLoading">Data Terurut Naik</span>
         </div>
 
         <div class="sim-workbench">
           <!-- Panel Kiri: Kontrol & Riwayat Langkah -->
           <div class="surface surface-pad sim-controls-pane" style="display:flex;flex-direction:column;gap:14px;">
             <div class="form-group">
-              <label for="simKeySelect">Kunci Pencarian</label>
+              <label for="simKeySelect" data-i18n="sim.keyLabel">Kunci Pencarian</label>
               <select id="simKeySelect">
-                <option value="Delivery_Time">Waktu Pengiriman (menit)</option>
-                <option value="Distance">Jarak Pengiriman (km, Haversine)</option>
+                <option value="Delivery_Time" data-i18n="dataset.optTimeFull">Waktu Pengiriman (menit)</option>
+                <option value="Distance" data-i18n="dataset.optDistFull">Jarak Pengiriman (km, Haversine)</option>
               </select>
             </div>
 
             <div class="form-group">
-              <label for="simInputSize">Ukuran Input Simulasi (n)</label>
-              <input type="number" id="simInputSize" min="1" step="1" placeholder="Maks. data valid" />
+              <label for="simInputSize" data-i18n="sim.sizeLabel">Ukuran Input Simulasi (n)</label>
+              <input type="number" id="simInputSize" min="1" step="1" data-i18n-placeholder="sim.sizePlaceholder" placeholder="Maks. data valid" />
             </div>
 
             <div class="form-group">
-              <label for="simTargetInput">Nilai Target (<span id="simRangeHint">-</span>)</label>
+              <label for="simTargetInput"><span data-i18n="sim.targetLabel">Nilai Target</span> (<span id="simRangeHint">-</span>)</label>
               <input type="number" step="any" id="simTargetInput" placeholder="Masukkan angka target..." />
             </div>
 
             <div class="quick-chips">
-              <button type="button" class="chip" id="simChipBest">Kasus Terbaik (Tengah)</button>
-              <button type="button" class="chip" id="simChipRandom">Target Acak</button>
-              <button type="button" class="chip" id="simChipNotFound">Tidak Ditemukan</button>
+              <button type="button" class="chip" id="simChipBest" data-i18n="sim.chipBest">Kasus Terbaik (Tengah)</button>
+              <button type="button" class="chip" id="simChipRandom" data-i18n="sim.chipRandom">Target Acak</button>
+              <button type="button" class="chip" id="simChipNotFound" data-i18n="sim.chipNotFound">Tidak Ditemukan</button>
             </div>
 
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" id="simRunIterBtn" class="btn btn-dark" style="flex:1;">Jalankan Iteratif</button>
-              <button type="button" id="simRunRecBtn" class="btn btn-orange" style="flex:1;">Jalankan Rekursif</button>
+              <button type="button" id="simRunIterBtn" class="btn btn-dark" style="flex:1;" data-i18n="sim.btnRunIter">Jalankan Iteratif</button>
+              <button type="button" id="simRunRecBtn" class="btn btn-orange" style="flex:1;" data-i18n="sim.btnRunRec">Jalankan Rekursif</button>
             </div>
 
-            <button type="button" id="simResetBtn" class="btn btn-outline btn-sm">Atur Ulang Simulasi</button>
+            <button type="button" id="simResetBtn" class="btn btn-outline btn-sm" data-i18n="sim.btnReset">Atur Ulang Simulasi</button>
 
             <div>
-              <div style="font-size:12px;font-weight:700;color:var(--ink-secondary);margin-bottom:6px;">
+              <div style="font-size:12px;font-weight:700;color:var(--ink-secondary);margin-bottom:6px;" data-i18n="sim.logTitle">
                 Riwayat Langkah Pencarian
               </div>
               <div id="simStepLog" class="step-log" aria-live="polite">
-                <div style="font-size:12.5px;color:var(--ink-muted);">Belum ada langkah. Pilih target lalu jalankan mode Iteratif atau Rekursif.</div>
+                <div style="font-size:12.5px;color:var(--ink-muted);" data-i18n="sim.logEmpty">Belum ada langkah. Pilih target lalu jalankan mode Iteratif atau Rekursif.</div>
               </div>
             </div>
           </div>
@@ -284,31 +290,31 @@
           <div class="surface surface-pad sim-stage-pane">
             <div class="sim-playback">
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <span id="simModeBadge" class="tag tag-stone">Menunggu Simulasi</span>
+                <span id="simModeBadge" class="tag tag-stone" data-i18n="sim.modeWaiting">Menunggu Simulasi</span>
                 <span id="simStepCounter" class="mono" style="font-size:12.5px;color:var(--ink-secondary);">Langkah 0 / 0</span>
               </div>
               <div class="sim-playback-controls">
-                <button type="button" id="simPrevStepBtn" class="btn btn-outline btn-sm" disabled>&lsaquo; Sebelum</button>
-                <button type="button" id="simPlayPauseBtn" class="btn btn-dark btn-sm" disabled>Putar</button>
-                <button type="button" id="simNextStepBtn" class="btn btn-outline btn-sm" disabled>Lanjut &rsaquo;</button>
-                <label for="simSpeedSelect" style="font-size:12px;font-weight:600;color:var(--ink-secondary);margin-left:4px;">Kecepatan</label>
+                <button type="button" id="simPrevStepBtn" class="btn btn-outline btn-sm" disabled data-i18n="sim.btnPrevStep">&lsaquo; Sebelum</button>
+                <button type="button" id="simPlayPauseBtn" class="btn btn-dark btn-sm" disabled data-i18n="sim.btnPlay">Putar</button>
+                <button type="button" id="simNextStepBtn" class="btn btn-outline btn-sm" disabled data-i18n="sim.btnNextStep">Lanjut &rsaquo;</button>
+                <label for="simSpeedSelect" style="font-size:12px;font-weight:600;color:var(--ink-secondary);margin-left:4px;" data-i18n="sim.speedLabel">Kecepatan</label>
                 <select id="simSpeedSelect" style="min-height:34px;padding:4px 8px;font-size:12px;">
-                  <option value="950">Lambat</option>
-                  <option value="550" selected>Normal</option>
-                  <option value="220">Cepat</option>
+                  <option value="950" data-i18n="sim.speedSlow">Lambat</option>
+                  <option value="550" selected data-i18n="sim.speedNormal">Normal</option>
+                  <option value="220" data-i18n="sim.speedFast">Cepat</option>
                 </select>
               </div>
             </div>
 
             <div id="simEmptyStage" class="empty-state">
-              <h3>Visualisasi Ruang Pencarian Siap Dijalankan</h3>
-              <p>Masukkan nilai target di panel kiri (atau lewat bilah pencarian di atas), lalu pilih <strong>Jalankan Iteratif</strong> atau <strong>Jalankan Rekursif</strong>.</p>
+              <h3 data-i18n="sim.emptyTitle">Visualisasi Ruang Pencarian Siap Dijalankan</h3>
+              <p data-i18n-html="sim.emptyDesc">Masukkan nilai target di panel kiri (atau lewat bilah pencarian di atas), lalu pilih <strong>Jalankan Iteratif</strong> atau <strong>Jalankan Rekursif</strong>.</p>
             </div>
 
             <div id="simActiveStage" style="display:none;flex-direction:column;gap:16px;">
               <div>
                 <div class="halving-meta">
-                  <span id="simHalvingLabel">Rentang Pencarian Aktif: -</span>
+                  <span id="simHalvingLabel">-</span>
                   <span id="simHalvingPct" class="mono" style="color:var(--orange-700);font-weight:700;">100%</span>
                 </div>
                 <div class="halving-track">
@@ -325,22 +331,22 @@
               <div class="telemetry-split">
                 <div>
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <strong id="simMechTitle" style="font-size:13.5px;">Status Perulangan (Iteratif)</strong>
-                    <span id="simMechSpace" class="tag tag-dark mono">Ruang: O(1)</span>
+                    <strong id="simMechTitle" style="font-size:13.5px;" data-i18n="sim.mechTitleIter">Status Perulangan (Iteratif)</strong>
+                    <span id="simMechSpace" class="tag tag-dark mono">O(1)</span>
                   </div>
                   <div class="register-row">
-                    <div class="metric-box"><span>Batas Kiri (L)</span><strong id="regLeft" class="mono">-</strong></div>
-                    <div class="metric-box"><span>Tengah (MID)</span><strong id="regMid" class="mono">-</strong></div>
-                    <div class="metric-box"><span>Batas Kanan (R)</span><strong id="regRight" class="mono">-</strong></div>
+                    <div class="metric-box"><span data-i18n="sim.regLeft">Batas Kiri (L)</span><strong id="regLeft" class="mono">-</strong></div>
+                    <div class="metric-box"><span data-i18n="sim.regMid">Tengah (MID)</span><strong id="regMid" class="mono">-</strong></div>
+                    <div class="metric-box"><span data-i18n="sim.regRight">Batas Kanan (R)</span><strong id="regRight" class="mono">-</strong></div>
                   </div>
                   <div id="simMechBody"></div>
                 </div>
 
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;">
-                  <div class="metric-box"><span>Status</span><strong id="simMetricStatus">-</strong></div>
-                  <div class="metric-box"><span>Perbandingan</span><strong id="simMetricComp" class="mono">-</strong></div>
-                  <div class="metric-box"><span>Waktu Eksekusi</span><strong id="simMetricTime" class="mono">-</strong></div>
-                  <div class="metric-box"><span>Indeks</span><strong id="simMetricIndex" class="mono">-</strong></div>
+                  <div class="metric-box"><span data-i18n="sim.metricStatus">Status</span><strong id="simMetricStatus">-</strong></div>
+                  <div class="metric-box"><span data-i18n="sim.metricComp">Perbandingan</span><strong id="simMetricComp" class="mono">-</strong></div>
+                  <div class="metric-box"><span data-i18n="sim.metricTime">Waktu Eksekusi</span><strong id="simMetricTime" class="mono">-</strong></div>
+                  <div class="metric-box"><span data-i18n="sim.metricIndex">Indeks</span><strong id="simMetricIndex" class="mono">-</strong></div>
                 </div>
               </div>
 
@@ -356,50 +362,50 @@
       <section id="pengujian" class="section-block">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Pengujian Kinerja &amp; Visualisasi Grafik</h2>
-            <p class="section-subtitle">Pengukuran waktu eksekusi aktual menggunakan <code>performance.now()</code> pada data terurut tanpa memasukkan waktu pengurutan.</p>
+            <h2 class="section-title" data-i18n="bench.title">Pengujian Kinerja &amp; Visualisasi Grafik</h2>
+            <p class="section-subtitle" data-i18n-html="bench.subtitle">Pengukuran waktu eksekusi aktual menggunakan <code>performance.now()</code> pada data terurut tanpa memasukkan waktu pengurutan.</p>
           </div>
         </div>
 
         <div class="surface surface-pad" style="margin-bottom:20px;">
           <div class="form-row">
             <div class="form-group">
-              <label for="benchAlgoSelect">Pilih Algoritma</label>
+              <label for="benchAlgoSelect" data-i18n="bench.algoLabel">Pilih Algoritma</label>
               <select id="benchAlgoSelect">
-                <option value="both" selected>Keduanya (Iteratif &amp; Rekursif)</option>
-                <option value="iterative">Hanya Iteratif</option>
-                <option value="recursive">Hanya Rekursif</option>
+                <option value="both" selected data-i18n="bench.algoBoth">Keduanya (Iteratif &amp; Rekursif)</option>
+                <option value="iterative" data-i18n="bench.algoIter">Hanya Iteratif</option>
+                <option value="recursive" data-i18n="bench.algoRec">Hanya Rekursif</option>
               </select>
             </div>
             <div class="form-group">
-              <label for="benchKeySelect">Kunci Pengujian</label>
+              <label for="benchKeySelect" data-i18n="bench.keyLabel">Kunci Pengujian</label>
               <select id="benchKeySelect">
-                <option value="Delivery_Time">Waktu Pengiriman (menit)</option>
-                <option value="Distance">Jarak Pengiriman (km, Haversine)</option>
+                <option value="Delivery_Time" data-i18n="dataset.optTimeFull">Waktu Pengiriman (menit)</option>
+                <option value="Distance" data-i18n="dataset.optDistFull">Jarak Pengiriman (km, Haversine)</option>
               </select>
             </div>
             <div class="form-group grow" style="min-width:210px;">
-              <label for="benchInputSizes">Ukuran Input (n) (pisahkan koma jika lebih dari satu)</label>
-              <input type="text" id="benchInputSizes" value="10, 100, 500, 1000, 5000, 10000, 40000" placeholder="Contoh: 500 atau 10, 100, 1000" />
+              <label for="benchInputSizes" data-i18n="bench.sizesLabel">Ukuran Input (n) (pisahkan koma jika lebih dari satu)</label>
+              <input type="text" id="benchInputSizes" value="10, 100, 500, 1000, 5000, 10000, 40000" data-i18n-placeholder="bench.sizesPlaceholder" placeholder="Contoh: 500 atau 10, 100, 1000" />
             </div>
             <div class="form-group" style="min-width:125px;">
-              <label for="benchIterInput">Pengulangan (K)</label>
+              <label for="benchIterInput" data-i18n="bench.iterLabel">Pengulangan (K)</label>
               <input type="number" id="benchIterInput" min="100" max="2000" step="50" value="500" />
             </div>
             <div class="form-group" style="min-width:125px;">
-              <label for="benchMetricSelect">Statistik Waktu</label>
+              <label for="benchMetricSelect" data-i18n="bench.metricLabel">Statistik Waktu</label>
               <select id="benchMetricSelect">
-                <option value="median" selected>Median (ms)</option>
-                <option value="mean">Rata-rata (ms)</option>
+                <option value="median" selected data-i18n="bench.metricMedian">Median (ms)</option>
+                <option value="mean" data-i18n="bench.metricMean">Rata-rata (ms)</option>
               </select>
             </div>
-            <button type="button" id="runBenchmarkBtn" class="btn btn-dark">Jalankan Pengujian</button>
-            <button type="button" id="resetBenchmarkBtn" class="btn btn-danger-outline" disabled>Atur Ulang</button>
+            <button type="button" id="runBenchmarkBtn" class="btn btn-dark" data-i18n="bench.btnRun">Jalankan Pengujian</button>
+            <button type="button" id="resetBenchmarkBtn" class="btn btn-danger-outline" disabled data-i18n="bench.btnReset">Atur Ulang</button>
           </div>
 
           <div id="benchProgressBox" class="progress-box" aria-live="polite">
             <div class="progress-meta">
-              <span id="benchProgressText">Menyiapkan pengujian...</span>
+              <span id="benchProgressText" data-i18n="bench.preparing">Menyiapkan pengujian...</span>
               <span id="benchProgressPct" class="mono">0%</span>
             </div>
             <div class="progress-track">
@@ -410,33 +416,33 @@
 
         <div id="vizEmptyState" class="surface">
           <div class="empty-state">
-            <h3>Grafik Menunggu Hasil Pengujian Aktual</h3>
-            <p>Klik <strong>Jalankan Pengujian</strong> di atas untuk menampilkan grafik waktu eksekusi, jumlah perbandingan, dan perbandingan skenario.</p>
+            <h3 data-i18n="bench.emptyTitle">Grafik Menunggu Hasil Pengujian Aktual</h3>
+            <p data-i18n-html="bench.emptyDesc">Klik <strong>Jalankan Pengujian</strong> di atas untuk menampilkan grafik waktu eksekusi, jumlah perbandingan, dan perbandingan skenario.</p>
           </div>
         </div>
 
         <div id="vizActiveArea" style="display:none;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
-            <span style="font-size:13px;font-weight:700;color:var(--ink-secondary);">Pilih Skenario Pengujian:</span>
+            <span style="font-size:13px;font-weight:700;color:var(--ink-secondary);" data-i18n="bench.scenarioLabel">Pilih Skenario Pengujian:</span>
             <div class="tab-group" id="scenarioTabs" role="tablist" aria-label="Skenario Pengujian">
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-scenario="best">Kasus Terbaik</button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-scenario="average">Kasus Rata-rata</button>
-              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-scenario="worst">Kasus Terburuk</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-scenario="best" data-i18n="bench.tabBest">Kasus Terbaik</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-scenario="average" data-i18n="bench.tabAvg">Kasus Rata-rata</button>
+              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-scenario="worst" data-i18n="bench.tabWorst">Kasus Terburuk</button>
             </div>
           </div>
 
           <div class="grid-2" style="margin-bottom:20px;">
             <div class="surface surface-pad">
-              <h3 style="font-size:15.5px;margin-bottom:2px;">Waktu Eksekusi: Iteratif vs Rekursif</h3>
-              <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;">Sumbu X: Ukuran Input (n), Sumbu Y: Waktu Eksekusi (ms)</p>
+              <h3 style="font-size:15.5px;margin-bottom:2px;" data-i18n="bench.chartRuntimeTitle">Waktu Eksekusi: Iteratif vs Rekursif</h3>
+              <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;" data-i18n="bench.chartRuntimeSub">Sumbu X: Ukuran Input (n), Sumbu Y: Waktu Eksekusi (ms)</p>
               <div class="chart-container">
                 <canvas id="runtimeChart"></canvas>
               </div>
             </div>
 
             <div class="surface surface-pad">
-              <h3 style="font-size:15.5px;margin-bottom:2px;">Jumlah Operasi Perbandingan</h3>
-              <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;">Perbandingan aktual kedua algoritma terhadap batas teoritis ⌊log₂(n)⌋ + 1</p>
+              <h3 style="font-size:15.5px;margin-bottom:2px;" data-i18n="bench.chartCompTitle">Jumlah Operasi Perbandingan</h3>
+              <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;" data-i18n="bench.chartCompSub">Perbandingan aktual kedua algoritma terhadap batas teoritis ⌊log₂(n)⌋ + 1</p>
               <div class="chart-container">
                 <canvas id="comparisonChart"></canvas>
               </div>
@@ -444,8 +450,8 @@
           </div>
 
           <div class="surface surface-pad" style="margin-bottom:20px;">
-            <h3 style="font-size:15.5px;margin-bottom:2px;">Perbandingan Lintas Skenario (Terbaik, Rata-rata, Terburuk)</h3>
-            <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;">Garis utuh: Iteratif, garis putus-putus: Rekursif</p>
+            <h3 style="font-size:15.5px;margin-bottom:2px;" data-i18n="bench.chartScenarioTitle">Perbandingan Lintas Skenario (Terbaik, Rata-rata, Terburuk)</h3>
+            <p style="font-size:12.5px;color:var(--ink-secondary);margin-bottom:14px;" data-i18n="bench.chartScenarioSub">Garis utuh: Iteratif, garis putus-putus: Rekursif</p>
             <div class="chart-container" style="height:340px;">
               <canvas id="scenarioChart"></canvas>
             </div>
@@ -453,20 +459,20 @@
 
           <div class="surface">
             <div style="padding:16px 22px;border-bottom:1px solid var(--border-hairline);">
-              <h3 style="font-size:15.5px;">Tabel Perbandingan Waktu Eksekusi (Iteratif vs Rekursif)</h3>
+              <h3 style="font-size:15.5px;" data-i18n="bench.tableTitle">Tabel Perbandingan Waktu Eksekusi (Iteratif vs Rekursif)</h3>
               <div id="benchTableMeta" style="font-size:12.5px;color:var(--ink-secondary);">-</div>
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Ukuran Input (n)</th>
+                    <th data-i18n="bench.thN">Ukuran Input (n)</th>
                     <th id="thIterTime">Waktu Iteratif (ms)</th>
                     <th id="thRecTime">Waktu Rekursif (ms)</th>
-                    <th>Perbandingan Iteratif</th>
-                    <th>Perbandingan Rekursif</th>
-                    <th>⌊log₂(n)⌋ + 1</th>
-                    <th>Status</th>
+                    <th data-i18n="bench.thIterComp">Perbandingan Iteratif</th>
+                    <th data-i18n="bench.thRecComp">Perbandingan Rekursif</th>
+                    <th data-i18n="bench.thTheo">⌊log₂(n)⌋ + 1</th>
+                    <th data-i18n="bench.thStatus">Status</th>
                   </tr>
                 </thead>
                 <tbody id="benchTableBody"></tbody>
@@ -482,35 +488,35 @@
       <section id="kompleksitas" class="section-block">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Analisis Kompleksitas Waktu: Fokus O(log n)</h2>
-            <p class="section-subtitle">Pembahasan teoritis berbasis relasi rekurensi serta perbandingan implementasi Iteratif dan Rekursif.</p>
+            <h2 class="section-title" data-i18n="comp.title">Analisis Kompleksitas Waktu: Fokus O(log n)</h2>
+            <p class="section-subtitle" data-i18n="comp.subtitle">Pembahasan teoritis berbasis relasi rekurensi serta perbandingan implementasi Iteratif dan Rekursif.</p>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="surface surface-pad">
-            <h3 style="font-size:15.5px;margin-bottom:12px;">Ringkasan Kelas Kompleksitas</h3>
+            <h3 style="font-size:15.5px;margin-bottom:12px;" data-i18n="comp.summaryTitle">Ringkasan Kelas Kompleksitas</h3>
             <div class="table-wrap" style="border:1px solid var(--border-hairline);border-radius:10px;margin-bottom:20px;">
               <table>
                 <thead>
                   <tr>
-                    <th>Algoritma</th>
-                    <th>Terbaik</th>
-                    <th>Rata-rata</th>
-                    <th>Terburuk</th>
-                    <th>Ruang Tambahan</th>
+                    <th data-i18n="comp.thAlgo">Algoritma</th>
+                    <th data-i18n="comp.thBest">Terbaik</th>
+                    <th data-i18n="comp.thAvg">Rata-rata</th>
+                    <th data-i18n="comp.thWorst">Terburuk</th>
+                    <th data-i18n="comp.thSpace">Ruang Tambahan</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><strong>Binary Search Iteratif</strong></td>
+                    <td><strong data-i18n="comp.algoIter">Binary Search Iteratif</strong></td>
                     <td class="mono">O(1)</td>
                     <td class="mono" style="font-weight:700;">O(log n)</td>
                     <td class="mono" style="font-weight:700;">O(log n)</td>
                     <td class="mono">O(1)</td>
                   </tr>
                   <tr>
-                    <td><strong>Binary Search Rekursif</strong></td>
+                    <td><strong data-i18n="comp.algoRec">Binary Search Rekursif</strong></td>
                     <td class="mono">O(1)</td>
                     <td class="mono" style="color:var(--orange-700);font-weight:700;">O(log n)</td>
                     <td class="mono" style="color:var(--orange-700);font-weight:700;">O(log n)</td>
@@ -520,32 +526,32 @@
               </table>
             </div>
 
-            <h3 style="font-size:14.5px;margin-bottom:4px;">Ilustrasi Penyusutan Ruang Pencarian (n = 40.000)</h3>
-            <p style="font-size:12.5px;color:var(--ink-secondary);">Setiap 1 operasi perbandingan memotong ruang pencarian menjadi setengah (<code>n / 2^k</code>), sehingga 40.000 paket selesai diperiksa dalam maksimum 16 langkah.</p>
+            <h3 style="font-size:14.5px;margin-bottom:4px;" data-i18n="comp.ladderTitle">Ilustrasi Penyusutan Ruang Pencarian (n = 40.000)</h3>
+            <p style="font-size:12.5px;color:var(--ink-secondary);" data-i18n-html="comp.ladderDesc">Setiap 1 operasi perbandingan memotong ruang pencarian menjadi setengah (<code>n / 2^k</code>), sehingga 40.000 paket selesai diperiksa dalam maksimum 16 langkah.</p>
 
             <div class="halving-ladder mono" aria-label="Diagram penyusutan ruang pencarian logaritmik">
-              <div class="ladder-row"><span>Langkah 1</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:100%;"></div></div><span>40.000</span></div>
-              <div class="ladder-row"><span>Langkah 2</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:50%;"></div></div><span>20.000</span></div>
-              <div class="ladder-row"><span>Langkah 3</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:25%;"></div></div><span>10.000</span></div>
-              <div class="ladder-row"><span>Langkah 4</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:12.5%;"></div></div><span>5.000</span></div>
-              <div class="ladder-row"><span>Langkah 6</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:3.2%;"></div></div><span>1.250</span></div>
-              <div class="ladder-row"><span>Langkah 10</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:1.4%;"></div></div><span>78</span></div>
-              <div class="ladder-row"><span>Langkah 16</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:0.8%;background:var(--orange-500);"></div></div><span>1 (Selesai)</span></div>
+              <div class="ladder-row"><span id="ladderStep1">Langkah 1</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:100%;"></div></div><span>40.000</span></div>
+              <div class="ladder-row"><span id="ladderStep2">Langkah 2</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:50%;"></div></div><span>20.000</span></div>
+              <div class="ladder-row"><span id="ladderStep3">Langkah 3</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:25%;"></div></div><span>10.000</span></div>
+              <div class="ladder-row"><span id="ladderStep4">Langkah 4</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:12.5%;"></div></div><span>5.000</span></div>
+              <div class="ladder-row"><span id="ladderStep6">Langkah 6</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:3.2%;"></div></div><span>1.250</span></div>
+              <div class="ladder-row"><span id="ladderStep10">Langkah 10</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:1.4%;"></div></div><span>78</span></div>
+              <div class="ladder-row"><span id="ladderStep16">Langkah 16</span><div class="ladder-bar-track"><div class="ladder-bar-fill" style="width:0.8%;background:var(--orange-500);"></div></div><span data-i18n="comp.stepDone">1 (Selesai)</span></div>
             </div>
           </div>
 
           <div class="surface surface-pad prose">
-            <h3>1. Mengapa Kedua Algoritma Memiliki Kompleksitas Waktu O(log n)?</h3>
-            <p>Pada setiap langkah, elemen tengah <code>mid = ⌊(kiri + kanan) / 2⌋</code> dibandingkan dengan target sehingga separuh data langsung disingkirkan. Relasi rekurensinya adalah <code>T(n) = T(n/2) + O(1)</code> yang menghasilkan kompleksitas waktu <code>O(log n)</code> pada kasus rata-rata dan terburuk, serta <code>O(1)</code> pada kasus terbaik.</p>
+            <h3 data-i18n="comp.h1">1. Mengapa Kedua Algoritma Memiliki Kompleksitas Waktu O(log n)?</h3>
+            <p data-i18n-html="comp.p1">Pada setiap langkah, elemen tengah <code>mid = ⌊(kiri + kanan) / 2⌋</code> dibandingkan dengan target sehingga separuh data langsung disingkirkan. Relasi rekurensinya adalah <code>T(n) = T(n/2) + O(1)</code> yang menghasilkan kompleksitas waktu <code>O(log n)</code> pada kasus rata-rata dan terburuk, serta <code>O(1)</code> pada kasus terbaik.</p>
 
-            <h3>2. Perbedaan Pendekatan Iteratif dan Rekursif</h3>
+            <h3 data-i18n="comp.h2">2. Perbedaan Pendekatan Iteratif dan Rekursif</h3>
             <ul>
-              <li><strong>Iteratif:</strong> Memperbarui batas kiri, tengah, dan kanan dalam satu perulangan <code>while (left &lt;= right)</code> sehingga ruang memori tambahan tetap konstan <code>O(1)</code>.</li>
-              <li><strong>Rekursif:</strong> Memanggil dirinya sendiri hingga mencapai kondisi dasar <code>left &gt; right</code>, sehingga menggunakan tumpukan panggilan (<em>call stack</em>) sebesar <code>O(log n)</code> sebagai analisis ruang tambahan.</li>
+              <li data-i18n-html="comp.li1"><strong>Iteratif:</strong> Memperbarui batas kiri, tengah, dan kanan dalam satu perulangan <code>while (left &lt;= right)</code> sehingga ruang memori tambahan tetap konstan <code>O(1)</code>.</li>
+              <li data-i18n-html="comp.li2"><strong>Rekursif:</strong> Memanggil dirinya sendiri hingga mencapai kondisi dasar <code>left &gt; right</code>, sehingga menggunakan tumpukan panggilan (<em>call stack</em>) sebesar <code>O(log n)</code> sebagai analisis ruang tambahan.</li>
             </ul>
 
-            <h3>3. Faktor Perbedaan Waktu Eksekusi Aktual pada Pengujian</h3>
-            <p>Walaupun kelas kompleksitas waktunya sama, waktu eksekusi aktual di browser dipengaruhi oleh beban pemanggilan fungsi pada rekursi, optimasi kompilator JIT pada mesin JavaScript, lokalitas cache prosesor pada larik berukuran besar, serta tingkat duplikasi nilai kunci pada dataset asli.</p>
+            <h3 data-i18n="comp.h3">3. Faktor Perbedaan Waktu Eksekusi Aktual pada Pengujian</h3>
+            <p data-i18n="comp.p3">Walaupun kelas kompleksitas waktunya sama, waktu eksekusi aktual di browser dipengaruhi oleh beban pemanggilan fungsi pada rekursi, optimasi kompilator JIT pada mesin JavaScript, lokalitas cache prosesor pada larik berukuran besar, serta tingkat duplikasi nilai kunci pada dataset asli.</p>
           </div>
         </div>
       </section>
@@ -556,27 +562,27 @@
       <section id="hasil" class="section-block">
         <div class="section-head">
           <div>
-            <h2 class="section-title">Hasil Eksperimen &amp; Laporan</h2>
-            <p class="section-subtitle">Tabel hasil pengujian, ringkasan kesimpulan berbasis data aktual, serta ekspor CSV dan laporan analisis.</p>
+            <h2 class="section-title" data-i18n="results.title">Hasil Eksperimen &amp; Laporan</h2>
+            <p class="section-subtitle" data-i18n="results.subtitle">Tabel hasil pengujian, ringkasan kesimpulan berbasis data aktual, serta ekspor CSV dan laporan analisis.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm" disabled>Ekspor CSV</button>
-            <button type="button" id="printReportBtn" class="btn btn-dark btn-sm" disabled>Cetak Laporan</button>
-            <button type="button" id="reportResetBtn" class="btn btn-danger-outline btn-sm" disabled>Atur Ulang Pengujian</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm" disabled data-i18n="results.btnCsv">Ekspor CSV</button>
+            <button type="button" id="printReportBtn" class="btn btn-dark btn-sm" disabled data-i18n="results.btnPrint">Cetak Laporan</button>
+            <button type="button" id="reportResetBtn" class="btn btn-danger-outline btn-sm" disabled data-i18n="results.btnReset">Atur Ulang Pengujian</button>
           </div>
         </div>
 
         <div id="resultsEmptyState" class="surface">
           <div class="empty-state">
-            <h3>Belum Ada Hasil Eksperimen</h3>
-            <p style="margin-bottom:14px;">Tabel hasil dan kesimpulan otomatis hanya disusun berdasarkan hasil pengujian aktual.</p>
-            <a href="#pengujian" class="btn btn-dark btn-sm">Jalankan Pengujian</a>
+            <h3 data-i18n="results.emptyTitle">Belum Ada Hasil Eksperimen</h3>
+            <p style="margin-bottom:14px;" data-i18n="results.emptyDesc">Tabel hasil dan kesimpulan otomatis hanya disusun berdasarkan hasil pengujian aktual.</p>
+            <a href="#pengujian" class="btn btn-dark btn-sm" data-i18n="results.emptyBtn">Jalankan Pengujian</a>
           </div>
         </div>
 
         <div id="resultsActiveArea" style="display:none;">
           <div class="surface surface-pad">
-            <h3 style="font-size:15.5px;margin-bottom:14px;">Ringkasan &amp; Kesimpulan Aktual</h3>
+            <h3 style="font-size:15.5px;margin-bottom:14px;" data-i18n="results.summaryTitle">Ringkasan &amp; Kesimpulan Aktual</h3>
             <div id="reportConclusionArea"></div>
           </div>
         </div>
@@ -586,7 +592,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>Analisis Kompleksitas Algoritma pada Amazon Delivery Dataset</div>
+      <div data-i18n="footer.desc">Analisis Kompleksitas Algoritma pada Amazon Delivery Dataset</div>
       <div><strong data-brand-full>Binary Search Analyzer</strong></div>
     </div>
   </footer>

@@ -1,10 +1,9 @@
 /**
  * app.js
- * Pengendali utama halaman tunggal (Single Page Dashboard).
+ * Pengendali utama halaman tunggal (Single Page Dashboard) dengan dukungan dwibahasa (ID / EN).
  *
  * CARA MENGUBAH NAMA WEB:
  * Cukup ubah 3 properti pada objek APP_BRAND di bawah ini.
- * Seluruh teks merek di navbar, judul tab browser, dan footer akan otomatis berubah.
  */
 (function (global) {
   'use strict';
@@ -13,15 +12,18 @@
      KONFIGURASI NAMA WEB (Ubah bagian ini kapan saja sesuai keinginan Anda)
      ======================================================================== */
   const APP_BRAND = {
-    wordmark: 'logntrack',              // Nama singkat di pojok kiri atas navbar
-    accentDot: '.',                    // Titik aksen oranye di belakang nama
-    fullTitle: 'logntrack by Aldera Team', // Nama lengkap di judul tab browser & footer
+    wordmark: 'logntrack',
+    accentDot: '.',
+    fullTitle: 'logntrack by Aldera Team',
   };
 
   const AppState = {
     validRecords: [],
     sortedRecords: [],
     datasetStats: null,
+    datasetState: 'loading', // 'loading' | 'ready' | 'error'
+    lastUploadManual: false,
+    lastErrorMsg: '',
     activeKey: 'Delivery_Time',
     benchmarkResults: null,
     benchmarkRunCount: 0,
@@ -45,9 +47,11 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const t = (key, params) => global.BSA.I18n.t(key, params);
+  const loc = () => global.BSA.I18n.getLocale();
 
   function applyBrandConfig() {
-    document.title = `${APP_BRAND.fullTitle}: Analisis Kompleksitas Algoritma`;
+    document.title = `${APP_BRAND.fullTitle}: ${t('pageTitleSuffix')}`;
     document.querySelectorAll('[data-brand-wordmark]').forEach((el) => {
       el.textContent = APP_BRAND.wordmark;
     });
@@ -61,7 +65,7 @@
 
   function fmtInt(n) {
     if (n === null || n === undefined || Number.isNaN(n)) return '-';
-    return Number(n).toLocaleString('id-ID');
+    return Number(n).toLocaleString(loc());
   }
 
   function fmtMs(val) {
@@ -70,13 +74,13 @@
   }
 
   function keyLabel(key) {
-    return key === 'Distance' ? 'Jarak Pengiriman (km)' : 'Waktu Pengiriman (menit)';
+    return key === 'Distance' ? t('dataset.optDistFull') : t('dataset.optTimeFull');
   }
 
   function scenarioLabel(scId) {
-    if (scId === 'best') return 'Kasus Terbaik';
-    if (scId === 'average') return 'Kasus Rata-rata';
-    return 'Kasus Terburuk';
+    if (scId === 'best') return t('bench.tabBest');
+    if (scId === 'average') return t('bench.tabAvg');
+    return t('bench.tabWorst');
   }
 
   function escapeHtml(str) {
@@ -87,6 +91,78 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function getLocalizedStepDecision(step, trace) {
+    const val = trace.key === 'Distance' ? step.midVal.toFixed(2) : step.midVal;
+    const isRec = trace.mode === 'recursive';
+    if (step.direction === 'found') {
+      return t(isRec ? 'sim.decFoundRec' : 'sim.decFoundIter', {
+        mid: step.mid,
+        key: trace.key,
+        val,
+        target: trace.target,
+      });
+    }
+    if (step.direction === 'right') {
+      return isRec
+        ? t('sim.decRightRec', { mid: step.mid, key: trace.key, val, target: trace.target, left: step.nextLeft, right: step.right })
+        : t('sim.decRightIter', { mid: step.mid, key: trace.key, val, target: trace.target, next: step.nextLeft });
+    }
+    return isRec
+      ? t('sim.decLeftRec', { mid: step.mid, key: trace.key, val, target: trace.target, left: step.left, right: step.nextRight })
+      : t('sim.decLeftIter', { mid: step.mid, key: trace.key, val, target: trace.target, next: step.nextRight });
+  }
+
+  function renderComplexityLadderLabels() {
+    [1, 2, 3, 4, 6, 10, 16].forEach((n) => {
+      const el = $(`ladderStep${n}`);
+      if (el) el.textContent = t('comp.stepN', { n });
+    });
+  }
+
+  function switchLanguage(lang) {
+    global.BSA.I18n.setLang(lang);
+    global.BSA.I18n.applyDomTranslations();
+    applyBrandConfig();
+    renderComplexityLadderLabels();
+
+    if (AppState.datasetStats && AppState.datasetState === 'ready') {
+      setDatasetStatus('ready', t('status.ready', { count: fmtInt(AppState.datasetStats.validCount) }));
+      if (AppState.lastUploadManual) {
+        showBanner(
+          t('banner.manualLoaded', {
+            name: escapeHtml(AppState.datasetStats.sourceName),
+            valid: fmtInt(AppState.datasetStats.validCount),
+            raw: fmtInt(AppState.datasetStats.rawCount),
+          }),
+          'success'
+        );
+      }
+    } else if (AppState.datasetState === 'error') {
+      setDatasetStatus('error', t('status.notLoaded'));
+    } else {
+      setDatasetStatus('loading', t('status.loadingCsv'));
+    }
+
+    renderOverviewKPIs();
+    renderDatasetInfo();
+    renderExplorerTable();
+    updateSimulationHints();
+
+    if (AppState.sim.trace && AppState.sim.trace.steps.length) {
+      const isRec = AppState.sim.trace.mode === 'recursive';
+      $('simModeBadge').textContent = t(isRec ? 'sim.modeRec' : 'sim.modeIter');
+      $('simPlayPauseBtn').textContent = t(AppState.sim.isPlaying ? 'sim.btnPause' : 'sim.btnPlay');
+      renderSimulationStep(AppState.sim.currentStepIdx);
+      renderSimulationFinalPackage(AppState.sim.trace);
+    } else {
+      $('simStepCounter').textContent = t('sim.stepCounter', { cur: 0, total: 0 });
+      $('simStepLog').innerHTML =
+        `<div style="font-size:12.5px;color:var(--ink-muted);">${escapeHtml(t('sim.logEmpty'))}</div>`;
+    }
+
+    renderVisualizationAndResults();
   }
 
   /* ========================================================================
@@ -119,6 +195,7 @@
      Status Dataset & Banner Umpan Balik
      ======================================================================== */
   function setDatasetStatus(state, text) {
+    AppState.datasetState = state;
     const pill = $('datasetStatusPill');
     pill.classList.remove('ready', 'error');
     if (state === 'ready') pill.classList.add('ready');
@@ -140,12 +217,17 @@
   function applyProcessedDataset(processed, isManualUpload) {
     AppState.validRecords = processed.records;
     AppState.datasetStats = processed.stats;
+    AppState.lastUploadManual = Boolean(isManualUpload);
 
-    setDatasetStatus('ready', `Siap (${fmtInt(processed.stats.validCount)} valid)`);
+    setDatasetStatus('ready', t('status.ready', { count: fmtInt(processed.stats.validCount) }));
 
     if (isManualUpload) {
       showBanner(
-        `<strong>Dataset berhasil dimuat:</strong> <code>${escapeHtml(processed.stats.sourceName)}</code> (${fmtInt(processed.stats.validCount)} data valid dari ${fmtInt(processed.stats.rawCount)} baris mentah).`,
+        t('banner.manualLoaded', {
+          name: escapeHtml(processed.stats.sourceName),
+          valid: fmtInt(processed.stats.validCount),
+          raw: fmtInt(processed.stats.rawCount),
+        }),
         'success'
       );
     } else {
@@ -178,30 +260,27 @@
   }
 
   async function initDefaultDataset() {
-    setDatasetStatus('loading', 'Memuat CSV...');
+    setDatasetStatus('loading', t('status.loadingCsv'));
     try {
       const processed = await global.BSA.Dataset.loadCSVFromUrl('./data/amazon_delivery.csv');
       applyProcessedDataset(processed, false);
     } catch (err) {
-      setDatasetStatus('error', 'Belum Dimuat');
-      showBanner(
-        `<strong>Dataset otomatis tidak dapat dimuat</strong> (${escapeHtml(err.message)}). ` +
-          `Jika dibuka langsung lewat <code>file://</code>, unggah berkas asli <code>amazon_delivery.csv</code> lewat tombol <strong>Pilih File CSV</strong>.`,
-        ''
-      );
+      AppState.lastErrorMsg = err.message;
+      setDatasetStatus('error', t('status.notLoaded'));
+      showBanner(t('banner.autoLoadFail', { msg: escapeHtml(err.message) }), '');
     }
   }
 
   async function handleFileUpload(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
-    setDatasetStatus('loading', `Membaca ${file.name}...`);
+    setDatasetStatus('loading', t('status.readingFile', { name: file.name }));
     try {
       const processed = await global.BSA.Dataset.parseUploadedFile(file);
       applyProcessedDataset(processed, true);
     } catch (err) {
-      setDatasetStatus('error', 'Galat CSV');
-      showBanner(`<strong>Gagal memproses berkas CSV:</strong> ${escapeHtml(err.message)}`, 'error');
+      setDatasetStatus('error', t('status.csvError'));
+      showBanner(t('banner.csvError', { msg: escapeHtml(err.message) }), 'error');
     } finally {
       event.target.value = '';
     }
@@ -216,37 +295,42 @@
       $('kpiRawCount').textContent = fmtInt(stats.rawCount);
       $('kpiValidCount').textContent = fmtInt(stats.validCount);
       const maxSteps = stats.validCount > 0 ? Math.floor(Math.log2(stats.validCount)) + 1 : 0;
-      $('kpiMaxSteps').textContent = `${maxSteps} langkah`;
+      $('kpiMaxSteps').textContent = t('hero.stepsUnit', { n: maxSteps });
       $('heroTargetInput').placeholder =
-        AppState.activeKey === 'Distance'
-          ? 'Masukkan jarak target (mis. 4.72)...'
-          : 'Masukkan waktu target (mis. 120)...';
+        AppState.activeKey === 'Distance' ? t('hero.placeholderDist') : t('hero.placeholderTime');
     }
 
     if (AppState.benchmarkResults) {
       const analysis = global.BSA.Analysis.analyzeBenchmark(
         AppState.benchmarkResults,
-        AppState.activeMetric
+        AppState.activeMetric,
+        global.BSA.I18n.getLang()
       );
       const worst = analysis.summaryByScenario.worst;
-      $('kpiBenchStatus').textContent = 'Selesai';
-      $('kpiBenchMeta').textContent = `${fmtInt(AppState.benchmarkRunCount)} kali pengujian`;
+      $('kpiBenchStatus').textContent = t('hero.benchDone');
+      $('kpiBenchMeta').textContent = t('hero.benchCountMeta', { count: fmtInt(AppState.benchmarkRunCount) });
 
       $('overviewSummaryBar').innerHTML = `
-        <span>
-          <strong>Ringkasan Pengujian Terakhir (${escapeHtml(keyLabel(analysis.key))}):</strong>
-          Waktu eksekusi lebih rendah: <strong>${escapeHtml(analysis.overallWinner)}</strong>
-          (Kasus Terburuk n=${fmtInt(worst ? worst.maxN : 0)}: Iteratif <code class="mono">${worst ? fmtMs(worst.maxNIterMs) : '-'}</code> vs Rekursif <code class="mono">${worst ? fmtMs(worst.maxNRecMs) : '-'}</code>, ${worst ? worst.maxNComparisons : '-'} perbandingan).
-        </span>
-        <a href="#hasil" class="btn btn-outline btn-sm">Lihat Hasil Lengkap</a>
+        <span>${t('hero.summaryDone', {
+          key: escapeHtml(keyLabel(analysis.key)),
+          winner: escapeHtml(analysis.overallWinner),
+          maxN: fmtInt(worst ? worst.maxN : 0),
+          iterMs: worst ? fmtMs(worst.maxNIterMs) : '-',
+          recMs: worst ? fmtMs(worst.maxNRecMs) : '-',
+          comp: worst ? worst.maxNComparisons : '-',
+        })}</span>
+        <a href="#hasil" class="btn btn-outline btn-sm">${escapeHtml(t('hero.summaryBtnDone'))}</a>
       `;
     } else {
-      $('kpiBenchStatus').textContent = AppState.isBenchmarkRunning ? 'Berjalan...' : 'Siap';
-      $('kpiBenchMeta').textContent = `${fmtInt(AppState.benchmarkRunCount)} kali pengujian`;
+      $('kpiBenchStatus').textContent = AppState.isBenchmarkRunning ? t('hero.benchRunning') : t('hero.benchReady');
+      $('kpiBenchMeta').textContent = t('hero.benchCountMeta', { count: fmtInt(AppState.benchmarkRunCount) });
       const srcName = stats ? stats.sourceName : 'amazon_delivery.csv';
       $('overviewSummaryBar').innerHTML = `
-        <span>Dataset: <strong class="mono">${escapeHtml(srcName)}</strong> &bull; Kunci aktif: <strong>${escapeHtml(keyLabel(AppState.activeKey))}</strong>. Jalankan pengujian untuk melihat perbandingan waktu eksekusi aktual.</span>
-        <a href="#pengujian" class="btn btn-outline btn-sm">Buka Panel Pengujian</a>
+        <span>${t('hero.summaryIdle', {
+          file: escapeHtml(srcName),
+          key: escapeHtml(keyLabel(AppState.activeKey)),
+        })}</span>
+        <a href="#pengujian" class="btn btn-outline btn-sm">${escapeHtml(t('hero.summaryBtnIdle'))}</a>
       `;
     }
   }
@@ -256,31 +340,34 @@
     if (!stats) return;
 
     $('dsFileName').textContent = stats.sourceName;
-    $('dsRawCount').textContent = `${fmtInt(stats.rawCount)} baris`;
+    $('dsRawCount').textContent = t('dataset.rowsUnit', { count: fmtInt(stats.rawCount) });
     $('dsValidCount').textContent = `${fmtInt(stats.validCount)} (${stats.validPercentage}%)`;
     $('dsDroppedCount').textContent = `${fmtInt(stats.droppedCount)}`;
     $('dsHaversineBadge').textContent = stats.distanceCalculatedViaHaversine
-      ? 'Jarak: Haversine (km)'
-      : 'Jarak: Kolom Langsung';
+      ? t('dataset.haversineBadge')
+      : t('dataset.directDistBadge');
 
-    $('dsReasonsText').innerHTML =
-      `Koordinat (0,0): <strong>${fmtInt(stats.reasons.zeroCoordinates)}</strong> &bull; ` +
-      `Anomali jarak &gt;100 km: <strong>${fmtInt(stats.reasons.anomalousDistance)}</strong> &bull; ` +
-      `Normalisasi kolom non-kunci: <strong>${fmtInt(stats.normalizedNonKeyRows)}</strong>`;
+    $('dsReasonsText').innerHTML = t('dataset.reasonsText', {
+      zero: fmtInt(stats.reasons.zeroCoordinates),
+      anom: fmtInt(stats.reasons.anomalousDistance),
+      norm: fmtInt(stats.normalizedNonKeyRows),
+    });
   }
 
   function populateCategoryFilter() {
     const select = $('expCategoryFilter');
+    const current = select.value;
     const categories = Array.from(
       new Set(AppState.validRecords.map((r) => r.Category).filter((c) => c && c !== 'N/A'))
     ).sort();
-    select.innerHTML = '<option value="">Semua Kategori</option>';
+    select.innerHTML = `<option value="" data-i18n="dataset.allCats">${escapeHtml(t('dataset.allCats'))}</option>`;
     for (const cat of categories) {
       const opt = document.createElement('option');
       opt.value = cat;
       opt.textContent = cat;
       select.appendChild(opt);
     }
+    select.value = current;
   }
 
   function applyExplorerFilterAndRender() {
@@ -323,7 +410,9 @@
 
     if (total === 0) {
       tbody.innerHTML =
-        '<tr><td colspan="10" style="text-align:center;color:var(--ink-secondary);padding:24px;">Tidak ada data yang cocok dengan saringan.</td></tr>';
+        `<tr><td colspan="10" style="text-align:center;color:var(--ink-secondary);padding:24px;">${escapeHtml(
+          AppState.validRecords.length ? t('dataset.emptyRows') : t('dataset.loadingRows')
+        )}</td></tr>`;
     } else {
       const html = [];
       for (let i = startIdx; i < endIdx; i++) {
@@ -346,9 +435,16 @@
 
     $('expPaginationInfo').textContent =
       total === 0
-        ? 'Menampilkan 0 dari 0 data'
-        : `Menampilkan ${fmtInt(startIdx + 1)} sampai ${fmtInt(endIdx)} dari ${fmtInt(total)} data terurut`;
-    $('expPageLabel').textContent = `Hal ${fmtInt(AppState.explorer.page)} / ${fmtInt(totalPages)}`;
+        ? t('dataset.pageInfoEmpty')
+        : t('dataset.pageInfo', {
+            start: fmtInt(startIdx + 1),
+            end: fmtInt(endIdx),
+            total: fmtInt(total),
+          });
+    $('expPageLabel').textContent = t('dataset.pageLabel', {
+      page: fmtInt(AppState.explorer.page),
+      totalPages: fmtInt(totalPages),
+    });
 
     $('expFirstBtn').disabled = AppState.explorer.page <= 1;
     $('expPrevBtn').disabled = AppState.explorer.page <= 1;
@@ -364,13 +460,18 @@
     if (!stats) return;
     const isDist = AppState.activeKey === 'Distance';
     const range = isDist ? stats.distanceRange : stats.deliveryTimeRange;
-    $('simRangeHint').textContent = `Rentang: ${range.min} sampai ${range.max} ${isDist ? 'km' : 'menit'}`;
-    $('simTargetInput').placeholder = isDist ? 'Contoh: 4.72' : 'Contoh: 120';
+    const unit = isDist ? 'km' : global.BSA.I18n.getLang() === 'en' ? 'min' : 'menit';
+    $('simRangeHint').textContent = t('sim.rangeHint', { min: range.min, max: range.max, unit });
+    $('simTargetInput').placeholder = isDist
+      ? t('sim.targetPlaceholderDist')
+      : t('sim.targetPlaceholderTime');
     $('simInputSize').max = String(stats.validCount);
     if (!$('simInputSize').value || Number($('simInputSize').value) > stats.validCount) {
       $('simInputSize').value = String(stats.validCount);
     }
-    $('simSortedBadge').textContent = `Data Terurut Naik (${fmtInt(AppState.sortedRecords.length)} paket)`;
+    $('simSortedBadge').textContent = t('sim.sortedBadge', {
+      count: fmtInt(AppState.sortedRecords.length),
+    });
   }
 
   function getSimulationArray() {
@@ -391,7 +492,7 @@
       AppState.sim.timerId = null;
     }
     AppState.sim.isPlaying = false;
-    $('simPlayPauseBtn').textContent = 'Putar';
+    $('simPlayPauseBtn').textContent = t('sim.btnPlay');
   }
 
   function resetSimulationUI() {
@@ -402,18 +503,18 @@
     $('simEmptyStage').style.display = 'block';
     $('simActiveStage').style.display = 'none';
     $('simModeBadge').className = 'tag tag-stone';
-    $('simModeBadge').textContent = 'Menunggu Simulasi';
-    $('simStepCounter').textContent = 'Langkah 0 / 0';
+    $('simModeBadge').textContent = t('sim.modeWaiting');
+    $('simStepCounter').textContent = t('sim.stepCounter', { cur: 0, total: 0 });
     $('simPrevStepBtn').disabled = true;
     $('simPlayPauseBtn').disabled = true;
     $('simNextStepBtn').disabled = true;
     $('simStepLog').innerHTML =
-      '<div style="font-size:12.5px;color:var(--ink-muted);">Belum ada langkah. Pilih target lalu jalankan mode Iteratif atau Rekursif.</div>';
+      `<div style="font-size:12.5px;color:var(--ink-muted);">${escapeHtml(t('sim.logEmpty'))}</div>`;
   }
 
   function startSimulation(mode) {
     if (!AppState.sortedRecords.length) {
-      showBanner('Dataset belum dimuat. Unggah berkas CSV terlebih dahulu.', 'error');
+      showBanner(t('banner.noDataset'), 'error');
       return;
     }
 
@@ -421,14 +522,14 @@
     if (rawVal === '') {
       $('simTargetInput').focus();
       $('simStepLog').innerHTML =
-        '<div style="font-size:12.5px;color:var(--red-700);font-weight:600;">Masukkan nilai target berupa angka terlebih dahulu.</div>';
+        `<div style="font-size:12.5px;color:var(--red-700);font-weight:600;">${escapeHtml(t('sim.errEmptyTarget'))}</div>`;
       return;
     }
 
     const target = Number(rawVal);
     if (!Number.isFinite(target)) {
       $('simStepLog').innerHTML =
-        '<div style="font-size:12.5px;color:var(--red-700);font-weight:600;">Nilai target harus berupa angka yang valid.</div>';
+        `<div style="font-size:12.5px;color:var(--red-700);font-weight:600;">${escapeHtml(t('sim.errInvalidTarget'))}</div>`;
       return;
     }
 
@@ -450,7 +551,7 @@
 
     const isRec = trace.mode === 'recursive';
     $('simModeBadge').className = `tag ${isRec ? 'tag-orange' : 'tag-dark'}`;
-    $('simModeBadge').textContent = isRec ? 'Binary Search Rekursif' : 'Binary Search Iteratif';
+    $('simModeBadge').textContent = t(isRec ? 'sim.modeRec' : 'sim.modeIter');
 
     $('simPlayPauseBtn').className = `btn ${isRec ? 'btn-orange' : 'btn-dark'} btn-sm`;
     $('simPlayPauseBtn').disabled = trace.steps.length <= 1;
@@ -478,7 +579,7 @@
     }
 
     AppState.sim.isPlaying = true;
-    $('simPlayPauseBtn').textContent = 'Jeda';
+    $('simPlayPauseBtn').textContent = t('sim.btnPause');
     const speedMs = Number($('simSpeedSelect').value) || 550;
 
     AppState.sim.timerId = setInterval(() => {
@@ -501,7 +602,10 @@
     const isRec = trace.mode === 'recursive';
     const n = trace.n;
 
-    $('simStepCounter').textContent = `Langkah ${clamped + 1} / ${trace.steps.length}`;
+    $('simStepCounter').textContent = t('sim.stepCounter', {
+      cur: clamped + 1,
+      total: trace.steps.length,
+    });
     $('simPrevStepBtn').disabled = clamped <= 0;
     $('simNextStepBtn').disabled = clamped >= trace.steps.length - 1;
 
@@ -510,16 +614,20 @@
     const widthPct = Math.max(1.5, ((step.right - step.left + 1) / Math.max(1, n)) * 100);
     const midPct = ((step.mid + 0.5) / Math.max(1, n)) * 100;
 
-    $('simHalvingLabel').textContent =
-      `Rentang Pencarian Aktif: [${fmtInt(step.left)} .. ${fmtInt(step.right)}] (${fmtInt(step.activeRange)} dari ${fmtInt(n)} paket)`;
-    $('simHalvingPct').textContent = `${step.remainingPct}% tersisa`;
+    $('simHalvingLabel').textContent = t('sim.halvingRange', {
+      left: fmtInt(step.left),
+      right: fmtInt(step.right),
+      active: fmtInt(step.activeRange),
+      total: fmtInt(n),
+    });
+    $('simHalvingPct').textContent = t('sim.halvingPct', { pct: step.remainingPct });
 
     const bar = $('simHalvingBar');
     bar.className = `halving-active ${isRec ? 'recursive' : ''}`;
     bar.style.left = `${leftPct}%`;
     bar.style.width = `${widthPct}%`;
     $('simHalvingMid').style.left = `${Math.min(99.2, midPct)}%`;
-    $('simCurrentDecision').textContent = step.decision;
+    $('simCurrentDecision').textContent = getLocalizedStepDecision(step, trace);
 
     // 2. Deretan Kartu Paket
     const simArr = AppState.sim.activeArray.length ? AppState.sim.activeArray : AppState.sortedRecords;
@@ -529,7 +637,7 @@
       trace.key,
       11
     );
-    const unit = trace.key === 'Distance' ? 'km' : 'mnt';
+    const unit = trace.key === 'Distance' ? 'km' : global.BSA.I18n.getLang() === 'en' ? 'min' : 'mnt';
 
     $('simParcelStrip').innerHTML = windowItems
       .map((item) => {
@@ -542,15 +650,15 @@
         if (item.isFound) classes.push('is-found');
 
         const tags = [];
-        if (item.isLeft) tags.push('<span class="ptag ptag-l">KIRI</span>');
+        if (item.isLeft) tags.push(`<span class="ptag ptag-l">${escapeHtml(t('sim.tagLeft'))}</span>`);
         if (item.isMid) {
           tags.push(
             item.isFound
-              ? '<span class="ptag ptag-ok">COCOK</span>'
-              : `<span class="ptag ${isRec ? 'ptag-m-rec' : 'ptag-m'}">TENGAH</span>`
+              ? `<span class="ptag ptag-ok">${escapeHtml(t('sim.tagFound'))}</span>`
+              : `<span class="ptag ${isRec ? 'ptag-m-rec' : 'ptag-m'}">${escapeHtml(t('sim.tagMid'))}</span>`
           );
         }
-        if (item.isRight) tags.push('<span class="ptag ptag-r">KANAN</span>');
+        if (item.isRight) tags.push(`<span class="ptag ptag-r">${escapeHtml(t('sim.tagRight'))}</span>`);
 
         const valStr = trace.key === 'Distance' ? item.value.toFixed(2) : item.value;
         return `<div class="${classes.join(' ')}">
@@ -561,15 +669,15 @@
       })
       .join('');
 
-    // 3. Panel Mekanisme (Status Perulangan vs Tumpukan Panggilan)
+    // 3. Panel Mekanisme
     $('regLeft').textContent = fmtInt(step.left);
     $('regMid').textContent = fmtInt(step.mid);
     $('regRight').textContent = fmtInt(step.right);
 
     if (isRec) {
-      $('simMechTitle').textContent = 'Tumpukan Panggilan (Rekursif)';
+      $('simMechTitle').textContent = t('sim.mechTitleRec');
       $('simMechSpace').className = 'tag tag-orange mono';
-      $('simMechSpace').textContent = `Kedalaman: ${step.depth} (O(log n))`;
+      $('simMechSpace').textContent = t('sim.mechSpaceRec', { depth: step.depth });
 
       const frames = step.callStack || [];
       $('simMechBody').innerHTML = `
@@ -585,13 +693,13 @@
             .join('')}
         </div>`;
     } else {
-      $('simMechTitle').textContent = 'Status Perulangan (Iteratif)';
+      $('simMechTitle').textContent = t('sim.mechTitleIter');
       $('simMechSpace').className = 'tag tag-dark mono';
-      $('simMechSpace').textContent = '1 Bingkai (O(1))';
+      $('simMechSpace').textContent = t('sim.mechSpaceIter');
 
       $('simMechBody').innerHTML = `
         <div style="background:var(--bg-page);border:1px solid var(--border-hairline);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--ink-primary);" class="mono">
-          <div><strong>Iterasi #${step.stepNumber}</strong>: ${escapeHtml(step.loopCondition)}</div>
+          <div><strong>${escapeHtml(t('sim.iterIteration', { step: step.stepNumber }))}</strong>: ${escapeHtml(step.loopCondition)}</div>
           <div style="margin-top:4px;">data[${fmtInt(step.mid)}].${trace.key} = <strong>${step.midVal}</strong> vs target <strong>${trace.target}</strong></div>
         </div>`;
     }
@@ -600,19 +708,19 @@
     const isLastStep = clamped === trace.steps.length - 1;
     $('simMetricStatus').innerHTML = isLastStep
       ? trace.found
-        ? '<span style="color:var(--green-700);">Ditemukan</span>'
-        : '<span style="color:var(--red-700);">Tidak Ditemukan</span>'
-      : '<span style="color:var(--amber-700);">Memproses...</span>';
+        ? `<span style="color:var(--green-700);">${escapeHtml(t('sim.statusFound'))}</span>`
+        : `<span style="color:var(--red-700);">${escapeHtml(t('sim.statusNotFound'))}</span>`
+      : `<span style="color:var(--amber-700);">${escapeHtml(t('sim.statusProcessing'))}</span>`;
     $('simMetricComp').textContent = `${step.stepNumber} / ${trace.comparisons}x`;
     $('simMetricTime').textContent = fmtMs(trace.executionTimeMs);
     $('simMetricIndex').textContent = trace.found ? `#${fmtInt(trace.foundIndex)}` : '-1';
 
-    // 5. Riwayat Langkah (Tombol Native untuk Aksesibilitas R-39)
+    // 5. Riwayat Langkah
     $('simStepLog').innerHTML = trace.steps
       .map(
         (s, idx) =>
           `<button type="button" class="step-log-item ${idx === clamped ? `active ${isRec ? 'rec' : ''}` : ''}" data-step-idx="${idx}">
-            <strong class="mono">Langkah ${s.stepNumber}:</strong> ${escapeHtml(s.decision)}
+            <strong class="mono">${escapeHtml(t('sim.stepPrefix', { n: s.stepNumber }))}</strong> ${escapeHtml(getLocalizedStepDecision(s, trace))}
           </button>`
       )
       .join('');
@@ -622,7 +730,11 @@
     const box = $('simPackageCard');
     if (!trace.found) {
       box.innerHTML = `<span style="color:var(--red-700);">
-        <strong>Hasil Akhir:</strong> Target <code class="mono">${escapeHtml(keyLabel(trace.key))} = ${escapeHtml(trace.target)}</code> tidak ditemukan (indeks <code>-1</code>) setelah <strong>${trace.comparisons} perbandingan</strong>.
+        ${t('sim.pkgNotFound', {
+          key: escapeHtml(keyLabel(trace.key)),
+          target: escapeHtml(trace.target),
+          comp: trace.comparisons,
+        })}
       </span>`;
       return;
     }
@@ -634,23 +746,29 @@
       trace.foundIndex,
       trace.key
     );
+    const timeUnit = global.BSA.I18n.getLang() === 'en' ? 'min' : 'mnt';
 
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-        <strong style="color:var(--green-700);">Paket Ditemukan pada Indeks #${fmtInt(trace.foundIndex)}</strong>
+        <strong style="color:var(--green-700);">${escapeHtml(t('sim.pkgFoundTitle', { idx: fmtInt(trace.foundIndex) }))}</strong>
         <span style="color:var(--ink-secondary);">${
           dup.count > 1
-            ? `Total ${fmtInt(dup.count)} paket bernilai ${trace.target} (indeks #${fmtInt(dup.firstIndex)} sampai #${fmtInt(dup.lastIndex)})`
-            : 'Nilai unik pada dataset'
+            ? escapeHtml(t('sim.pkgDupMulti', {
+                count: fmtInt(dup.count),
+                target: trace.target,
+                first: fmtInt(dup.firstIndex),
+                last: fmtInt(dup.lastIndex),
+              }))
+            : escapeHtml(t('sim.pkgDupUnique'))
         }</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;color:var(--ink-primary);">
-        <span>ID Pesanan: <strong class="mono">${escapeHtml(pkg.Order_ID)}</strong></span>
-        <span>Waktu Kirim: <strong class="mono">${pkg.Delivery_Time} mnt</strong></span>
-        <span>Jarak: <strong class="mono">${pkg.Distance.toFixed(2)} km</strong></span>
-        <span>Kategori: <strong>${escapeHtml(pkg.Category)}</strong></span>
-        <span>Area: <strong>${escapeHtml(pkg.Area)}</strong></span>
-        <span>Lalu Lintas / Cuaca: <strong>${escapeHtml(pkg.Traffic)} / ${escapeHtml(pkg.Weather)}</strong></span>
+        <span>${escapeHtml(t('sim.pkgOrder'))} <strong class="mono">${escapeHtml(pkg.Order_ID)}</strong></span>
+        <span>${escapeHtml(t('sim.pkgTime'))} <strong class="mono">${pkg.Delivery_Time} ${timeUnit}</strong></span>
+        <span>${escapeHtml(t('sim.pkgDist'))} <strong class="mono">${pkg.Distance.toFixed(2)} km</strong></span>
+        <span>${escapeHtml(t('sim.pkgCategory'))} <strong>${escapeHtml(pkg.Category)}</strong></span>
+        <span>${escapeHtml(t('sim.pkgArea'))} <strong>${escapeHtml(pkg.Area)}</strong></span>
+        <span>${escapeHtml(t('sim.pkgTrafficWeather'))} <strong>${escapeHtml(pkg.Traffic)} / ${escapeHtml(pkg.Weather)}</strong></span>
       </div>`;
   }
 
@@ -668,16 +786,27 @@
     return Array.from(new Set(nums)).sort((a, b) => a - b);
   }
 
+  function localizedRowStatus(r, totalValidData) {
+    if (r.skipped) {
+      return t('bench.statusSkippedRow', { total: fmtInt(totalValidData) });
+    }
+    if (r.statusKey === 'valid_consistent') return t('bench.statusValidConsistent');
+    if (r.statusKey === 'mismatch') return t('bench.statusMismatch');
+    if (r.statusKey === 'valid_iter') return t('bench.statusValidIter');
+    if (r.statusKey === 'valid_rec') return t('bench.statusValidRec');
+    return r.status;
+  }
+
   async function handleRunBenchmark() {
     if (AppState.isBenchmarkRunning) return;
     if (!AppState.validRecords.length) {
-      showBanner('Dataset belum dimuat. Unggah berkas CSV terlebih dahulu.', 'error');
+      showBanner(t('banner.noDataset'), 'error');
       return;
     }
 
     const sortedSizes = parseInputSizesTextbox();
     if (!sortedSizes.length) {
-      showBanner('Masukkan minimal 1 angka ukuran input (n), contoh: 500 atau 10, 100, 1000.', 'error');
+      showBanner(t('banner.noSizes'), 'error');
       $('benchInputSizes').focus();
       return;
     }
@@ -719,7 +848,7 @@
       renderVisualizationAndResults();
       updateBenchmarkActionButtons();
     } catch (err) {
-      showBanner(`<strong>Kesalahan saat pengujian:</strong> ${escapeHtml(err.message)}`, 'error');
+      showBanner(t('banner.benchError', { msg: escapeHtml(err.message) }), 'error');
     } finally {
       AppState.isBenchmarkRunning = false;
       $('runBenchmarkBtn').disabled = false;
@@ -767,21 +896,27 @@
     const K = res.iterations || 500;
     const rows = res.scenarios[AppState.activeScenario] || [];
     const metric = AppState.activeMetric === 'mean' ? 'meanMs' : 'medianMs';
-    const metricLabel = AppState.activeMetric === 'mean' ? 'Rata-rata' : 'Median';
+    const metricLabel = AppState.activeMetric === 'mean'
+      ? t('charts.metricMean')
+      : t('charts.metricMedian');
 
-    $('thIterTime').textContent = `Waktu Iteratif (${metricLabel}, K=${fmtInt(K)} ms)`;
-    $('thRecTime').textContent = `Waktu Rekursif (${metricLabel}, K=${fmtInt(K)} ms)`;
-    $('benchTableMeta').textContent =
-      `Kunci: ${keyLabel(res.key)} | Pengulangan K = ${fmtInt(K)} x ${res.samplesCount} kelompok | Skenario: ${scenarioLabel(AppState.activeScenario)}`;
+    $('thIterTime').textContent = t('bench.thIterTime', { metric: metricLabel, k: fmtInt(K) });
+    $('thRecTime').textContent = t('bench.thRecTime', { metric: metricLabel, k: fmtInt(K) });
+    $('benchTableMeta').textContent = t('bench.tableMeta', {
+      key: keyLabel(res.key),
+      k: fmtInt(K),
+      samples: res.samplesCount,
+      scenario: scenarioLabel(AppState.activeScenario),
+    });
 
     $('benchTableBody').innerHTML = rows
       .map((r) => {
         if (r.skipped) {
           return `<tr>
             <td class="mono">${fmtInt(r.n)}</td>
-            <td colspan="4" style="text-align:center;color:var(--ink-muted);">${escapeHtml(r.status)}</td>
+            <td colspan="4" style="text-align:center;color:var(--ink-muted);">${escapeHtml(localizedRowStatus(r, res.totalValidData))}</td>
             <td class="mono">${r.theoreticalMaxComparisons}</td>
-            <td><span class="tag tag-amber">Dilewati</span></td>
+            <td><span class="tag tag-amber">${escapeHtml(t('bench.statusSkippedTag'))}</span></td>
           </tr>`;
         }
         return `<tr>
@@ -791,23 +926,31 @@
           <td class="mono">${r.iterative ? r.iterative.comparisons : '-'}</td>
           <td class="mono">${r.recursive ? r.recursive.comparisons : '-'}</td>
           <td class="mono">${r.theoreticalMaxComparisons}</td>
-          <td><span class="tag ${r.consistent ? 'tag-green' : 'tag-red'}">${escapeHtml(r.status)}</span></td>
+          <td><span class="tag ${r.consistent ? 'tag-green' : 'tag-red'}">${escapeHtml(localizedRowStatus(r, res.totalValidData))}</span></td>
         </tr>`;
       })
       .join('');
 
-    const analysis = global.BSA.Analysis.analyzeBenchmark(res, AppState.activeMetric);
+    const analysis = global.BSA.Analysis.analyzeBenchmark(
+      res,
+      AppState.activeMetric,
+      global.BSA.I18n.getLang()
+    );
     const worst = analysis.summaryByScenario.worst;
 
     $('reportConclusionArea').innerHTML = `
       <div class="preprocessing-strip" style="border-radius:10px;border:1px solid var(--border-hairline);margin-bottom:16px;">
-        <span>Waktu Eksekusi Lebih Rendah: <strong>${escapeHtml(analysis.overallWinner)}</strong></span>
-        <span>Perbandingan (n=${fmtInt(worst ? worst.maxN : 0)}): <strong class="mono">${worst ? `${worst.maxNComparisons} vs ${worst.maxNComparisons}` : '-'}</strong></span>
-        <span>Skor Titik Uji: <strong>Iteratif ${analysis.totalIterWins}, Rekursif ${analysis.totalRecWins}, Setara ${analysis.totalTies}</strong></span>
-        <span>Kesesuaian Teori O(log n): <strong style="color:${analysis.matchesLogNExact ? 'var(--green-700)' : 'var(--red-700)'};">${analysis.matchesLogNExact ? 'Sesuai' : 'Perlu Cek'}</strong></span>
+        <span>${escapeHtml(t('results.lblLowerTime'))} <strong>${escapeHtml(analysis.overallWinner)}</strong></span>
+        <span>${escapeHtml(t('results.lblCompAtN', { n: fmtInt(worst ? worst.maxN : 0) }))} <strong class="mono">${worst ? `${worst.maxNComparisons} vs ${worst.maxNComparisons}` : '-'}</strong></span>
+        <span>${escapeHtml(t('results.lblScore'))} <strong>${escapeHtml(t('results.scoreText', {
+          it: analysis.totalIterWins,
+          rc: analysis.totalRecWins,
+          ties: analysis.totalTies,
+        }))}</strong></span>
+        <span>${escapeHtml(t('results.lblTheory'))} <strong style="color:${analysis.matchesLogNExact ? 'var(--green-700)' : 'var(--red-700)'};">${escapeHtml(t(analysis.matchesLogNExact ? 'results.theoryOk' : 'results.theoryCheck'))}</strong></span>
       </div>
       <div class="verdict-callout">
-        <p><strong>Verifikasi Teori O(log n):</strong> ${escapeHtml(analysis.theoryAlignmentText)}</p>
+        <p><strong>${escapeHtml(t('results.theoryPrefix'))}</strong> ${escapeHtml(analysis.theoryAlignmentText)}</p>
         ${analysis.conclusionParagraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
       </div>
     `;
@@ -823,7 +966,6 @@
 
   function handlePrintReport() {
     if (!AppState.benchmarkResults) return;
-    // Ambil gambar langsung dari instance grafik yang sudah terender (tanpa menghancurkan/mengulang animasi)
     const chartImages = {
       runtime: global.BSA.Charts.getChartImageDataUrl('runtimeChart'),
       comparison: global.BSA.Charts.getChartImageDataUrl('comparisonChart'),
@@ -833,7 +975,8 @@
       AppState.datasetStats,
       AppState.benchmarkResults,
       AppState.activeMetric,
-      chartImages
+      chartImages,
+      global.BSA.I18n.getLang()
     );
   }
 
@@ -842,6 +985,10 @@
      ======================================================================== */
   function bindEvents() {
     $('csvFileInput').addEventListener('change', handleFileUpload);
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchLanguage(btn.dataset.lang));
+    });
 
     document.querySelectorAll('label[for="csvFileInput"]').forEach((lbl) => {
       lbl.addEventListener('keydown', (e) => {
@@ -852,7 +999,6 @@
       });
     });
 
-    // Bilah Pencarian Cepat di Hero -> Sinkronkan & Jalankan Simulasi
     $('heroQuickSearchForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const chosenKey = $('heroKeySelect').value;
@@ -873,7 +1019,6 @@
     $('simKeySelect').addEventListener('change', (e) => setActiveKey(e.target.value));
     $('benchKeySelect').addEventListener('change', (e) => setActiveKey(e.target.value));
 
-    // Eksplorasi Dataset
     $('expSearchInput').addEventListener('input', (e) => {
       AppState.explorer.searchText = e.target.value;
       AppState.explorer.page = 1;
@@ -897,7 +1042,6 @@
       renderExplorerTable();
     });
 
-    // Simulasi
     $('simRunIterBtn').addEventListener('click', () => startSimulation('iterative'));
     $('simRunRecBtn').addEventListener('click', () => startSimulation('recursive'));
     $('simResetBtn').addEventListener('click', resetSimulationUI);
@@ -936,7 +1080,6 @@
       $('simTargetInput').value = Math.ceil(maxVal + 50);
     });
 
-    // Tekan Enter pada kotak Ukuran Input untuk langsung menjalankan pengujian
     $('benchInputSizes').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -944,7 +1087,6 @@
       }
     });
 
-    // Pengujian & Visualisasi
     $('runBenchmarkBtn').addEventListener('click', handleRunBenchmark);
     $('resetBenchmarkBtn').addEventListener('click', resetBenchmarkState);
     $('reportResetBtn').addEventListener('click', resetBenchmarkState);
@@ -958,7 +1100,6 @@
       btn.addEventListener('click', () => setScenarioTab(btn.dataset.scenario));
     });
 
-    // Ekspor & Laporan
     $('exportCsvBtn').addEventListener('click', () =>
       global.BSA.Analysis.downloadBenchmarkCSV(AppState.benchmarkResults)
     );
@@ -966,7 +1107,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    global.BSA.I18n.applyDomTranslations();
     applyBrandConfig();
+    renderComplexityLadderLabels();
     initScrollSpy();
     bindEvents();
     initDefaultDataset();
