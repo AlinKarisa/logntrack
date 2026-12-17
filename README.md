@@ -78,28 +78,6 @@ Anda tetap dapat membuka `index.html` langsung di browser, lalu klik tombol **Up
 
 ---
 
-## Deployment ke GitHub Pages
-
-Aplikasi ini 100% *frontend-only* (tanpa backend dan tanpa build step) sehingga dapat langsung di-hosting melalui GitHub Pages:
-
-1. Buat repository baru di GitHub (misal: `binary-search-analyzer`).
-2. Unggah seluruh isi folder proyek ini (`index.html`, `README.md`, `assets/`, dan `data/amazon_delivery.csv`) ke branch `main`:
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit: Binary Search Analyzer"
-   git branch -M main
-   git remote add origin https://github.com/<username>/binary-search-analyzer.git
-   git push -u origin main
-   ```
-3. Buka tab **Settings &rarr; Pages** pada repository GitHub Anda.
-4. Pada bagian **Build and deployment &rarr; Source**, pilih **Deploy from a branch**.
-5. Pilih branch **`main`** dan folder **`/ (root)`**, lalu klik **Save**.
-6. Tunggu 1–2 menit hingga GitHub Pages menerbitkan URL publik:
-   `https://<username>.github.io/binary-search-analyzer/`
-
----
-
 ## Teknologi yang Digunakan
 
 - **HTML5 & CSS3** (Dark Analytical Dashboard, Responsive Grid & Flexbox)
